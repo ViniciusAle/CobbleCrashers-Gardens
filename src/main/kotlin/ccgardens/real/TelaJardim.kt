@@ -88,7 +88,7 @@ class TelaJardim(
     fun feiraDe(p: ServerPlayer): ccclient.api.gardens.GardenFair {
         val (_, ofertas) = feira.vitrine()
         return ccclient.api.gardens.GardenFair(feira.restanteMs(), ofertas.take(ccclient.api.gardens.GardenLimits.OFFERS).map { o ->
-            ccclient.api.gardens.GardenOffer(o.crop, "Sementes de " + Exemplos.nomeDe(o.crop), o.preco, feira.disponivel(o), o.cota, o.cota - feira.cotaRestante(p.uuid, o))
+            ccclient.api.gardens.GardenOffer(o.crop, Exemplos.nomeDe(o.crop), o.preco, feira.disponivel(o), o.cota, o.cota - feira.cotaRestante(p.uuid, o))
         })
     }
 
