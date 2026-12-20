@@ -69,6 +69,20 @@ class GatewayGardens(
 ) : GardensGateway {
     /** Impulso temporario das chances de mutacao (comando de admin). */
     val impulso = ccgardens.nucleo.ImpulsoChance()
+    /** Eventos ligados por comando de admin. */
+    val forcados = ccgardens.nucleo.EventosForcados()
+
+    fun idsEventos(): List<String> = mut().eventos.eventos.map { it.id }
+
+    fun eventosTexto(): String {
+        val agora = relogio.agora()
+        val ativos = ativosAntes
+        val f = forcados.status(agora)
+        return idsEventos().joinToString("\n") { id ->
+            val forc = if (id in f) " (forçado" + (f[id]?.let { " por mais ${it / 60_000} min" } ?: " até parar") + ")" else ""
+            "$id: " + (if (id in ativos) "ATIVO" else "parado") + forc
+        }
+    }
 
 
     override fun plant(player: ServerPlayer, level: ServerLevel, clicked: BlockPos, face: Direction, hand: InteractionHand, crop: String): InteractionResult {
@@ -229,7 +243,9 @@ class GatewayGardens(
     /** Quais eventos estao ativos agora (so o Overworld importa). Onda de calor: sorteada por dia de jogo, igual para todos. */
     private fun eventosAtivos(server: net.minecraft.server.MinecraftServer): Set<String> {
         val over = server.overworld()
+        val forcados = forcados.ativos(relogio.agora())
         return mut().eventos.eventos.filter { e ->
+            if (e.id in forcados) return@filter true
             when (e.tipo) {
                 TipoEvento.CHUVA -> over.isRaining
                 TipoEvento.LUA_CHEIA -> over.isNight && over.moonPhase == 0
@@ -335,6 +351,8 @@ class GatewayGardens(
         val s = n.situacao(perfis.perfis.xp(jogador))
         return ResumoJardim(s.nivel, s.xpNoNivel, s.xpParaProximo ?: 0L, indice.indice.contar(jogador), n.limite(s.nivel))
     }
+
+    fun forcarEvento(id: String, minutos: Int?) = forcados.forcar(id, minutos?.let { it * 60_000L }, relogio.agora())
 
     fun impulsoDefinir(mult: Double, minutos: Int?) = impulso.definir(mult, minutos?.let { it * 60_000L }, relogio.agora())
 

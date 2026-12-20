@@ -5,12 +5,13 @@ import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.DoubleArgumentType
 import com.mojang.brigadier.arguments.IntegerArgumentType
 import com.mojang.brigadier.arguments.LongArgumentType
+import com.mojang.brigadier.arguments.StringArgumentType
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.commands.arguments.EntityArgument
 import net.minecraft.network.chat.Component
 
-/** `/jardinagem` (abre a tela de perfil e venda), `/jardinagem perfil` (todos) e, para admins (nivel 2), `recontar <jogador>`, `xp dar <jogador> <quantidade>` e `mutacoes chance <multiplicador> [minutos] | status | resetar`. */
+/** `/jardinagem` (abre a tela de perfil e venda), `/jardinagem perfil` (todos) e, para admins (nivel 2), `recontar <jogador>`, `xp dar <jogador> <quantidade>` , `mutacoes chance <multiplicador> [minutos] | status | resetar` e `evento forcar <id> [minutos] | parar <id|todos> | status`. */
 class ComandoJardinagem(private val gateway: () -> GatewayGardens?, private val abrir: (net.minecraft.server.level.ServerPlayer) -> Boolean = { false }) {
     fun registrar(d: CommandDispatcher<CommandSourceStack>) {
         d.register(
@@ -48,6 +49,25 @@ class ComandoJardinagem(private val gateway: () -> GatewayGardens?, private val 
                             .then(Commands.argument("minutos", IntegerArgumentType.integer(1, 10080)).executes { ctx ->
                                 definirImpulso(ctx.source, gateway(), DoubleArgumentType.getDouble(ctx, "multiplicador"), IntegerArgumentType.getInteger(ctx, "minutos"))
                             }))))
+                .then(Commands.literal("evento").requires { it.hasPermission(2) }
+                    .then(Commands.literal("status").executes { ctx ->
+                        val g = gateway() ?: return@executes semJardim(ctx.source)
+                        ctx.source.sendSuccess({ Component.literal(g.eventosTexto()) }, false); 1
+                    })
+                    .then(Commands.literal("parar").then(Commands.argument("evento", StringArgumentType.word())
+                        .suggests { ctx, b -> net.minecraft.commands.SharedSuggestionProvider.suggest(listOf("todos") + (gateway()?.idsEventos() ?: emptyList()), b) }
+                        .executes { ctx ->
+                            val g = gateway() ?: return@executes semJardim(ctx.source)
+                            val id = StringArgumentType.getString(ctx, "evento")
+                            if (id == "todos") g.forcados.pararTodos() else g.forcados.parar(id)
+                            ctx.source.sendSuccess({ Component.literal("Evento forçado parado: $id.") }, true); 1
+                        }))
+                    .then(Commands.literal("forcar").then(Commands.argument("evento", StringArgumentType.word())
+                        .suggests { ctx, b -> net.minecraft.commands.SharedSuggestionProvider.suggest(gateway()?.idsEventos() ?: emptyList(), b) }
+                        .executes { ctx -> forcarEvento(ctx.source, gateway(), StringArgumentType.getString(ctx, "evento"), null) }
+                        .then(Commands.argument("minutos", IntegerArgumentType.integer(1, 10080)).executes { ctx ->
+                            forcarEvento(ctx.source, gateway(), StringArgumentType.getString(ctx, "evento"), IntegerArgumentType.getInteger(ctx, "minutos"))
+                        }))))
                 .then(Commands.literal("xp").requires { it.hasPermission(2) }
                     .then(Commands.literal("dar").then(Commands.argument("jogador", EntityArgument.player())
                         .then(Commands.argument("quantidade", LongArgumentType.longArg(1)).executes { ctx ->
@@ -65,6 +85,14 @@ class ComandoJardinagem(private val gateway: () -> GatewayGardens?, private val 
         if (g == null) return semJardim(src)
         g.impulsoDefinir(mult, minutos)
         src.sendSuccess({ Component.literal(g.impulsoTexto()) }, true)
+        return 1
+    }
+
+    private fun forcarEvento(src: CommandSourceStack, g: GatewayGardens?, id: String, minutos: Int?): Int {
+        if (g == null) return semJardim(src)
+        if (id !in g.idsEventos()) { src.sendFailure(Component.literal("Evento desconhecido: $id. Existem: ${g.idsEventos().joinToString()}.")); return 0 }
+        g.forcarEvento(id, minutos)
+        src.sendSuccess({ Component.literal("Evento $id ligado" + (minutos?.let { " por $it min" } ?: " até parar") + ". Chuva ainda só vale para planta com céu aberto.") }, true)
         return 1
     }
 
