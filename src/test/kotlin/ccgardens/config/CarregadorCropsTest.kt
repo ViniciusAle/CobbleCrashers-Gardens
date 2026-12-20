@@ -1,0 +1,36 @@
+package ccgardens.config
+
+import java.nio.file.Files
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class CarregadorCropsTest {
+    @Test fun pastaVaziaGanhaOTrigoDeExemplo() {
+        val raiz = Files.createTempDirectory("jardinagem")
+        val r = CarregadorCrops.carregar(raiz)
+        assertEquals(emptyList(), r.erros)
+        assertEquals(setOf("wheat"), r.crops.keys)
+        assertTrue(raiz.resolve("crops/wheat.json").readText().contains("growth_time_seconds"))
+    }
+
+    @Test fun naoSobrescreveOQueOAdminEditou() {
+        val raiz = Files.createTempDirectory("jardinagem")
+        Files.createDirectories(raiz.resolve("crops"))
+        raiz.resolve("crops/wheat.json").writeText("""{"growth_time_seconds": 30, "precisa_espaco_acima": false}""")
+        val r = CarregadorCrops.carregar(raiz)
+        assertEquals(30_000L, r.crops.getValue("wheat").crescimentoMs)
+    }
+
+    @Test fun arquivoInvalidoVaiParaOsErrosENaoEntra() {
+        val raiz = Files.createTempDirectory("jardinagem")
+        Files.createDirectories(raiz.resolve("crops"))
+        raiz.resolve("crops/wheat.json").writeText("""{"growth_time_seconds": -1}""")
+        val r = CarregadorCrops.carregar(raiz)
+        assertTrue(r.crops.isEmpty())
+        assertTrue(r.erros.size >= 2, r.erros.toString())
+        assertTrue(r.erros.all { it.contains("wheat.json") })
+    }
+}

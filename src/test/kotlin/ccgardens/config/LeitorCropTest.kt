@@ -1,0 +1,73 @@
+package ccgardens.config
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class LeitorCropTest {
+    private val arquivo = "crops/wheat.json"
+
+    @Test fun leUmTrigoValido() {
+        val r = LeitorCrop.ler("wheat", """{"growth_time_seconds": 600, "water_duration_seconds": 1800, "precisa_agua": true, "precisa_espaco_acima": true}""", arquivo)
+        assertEquals(emptyList(), r.erros)
+        val c = assertNotNull(r.crop)
+        assertEquals("wheat", c.id)
+        assertEquals(600_000L, c.crescimentoMs)
+        assertEquals(1_800_000L, c.duracaoAguaMs)
+        assertTrue(c.precisaAgua && c.precisaEspacoAcima)
+    }
+
+    @Test fun opcionaisTemPadrao() {
+        val c = assertNotNull(LeitorCrop.ler("wheat", """{"growth_time_seconds": 60, "precisa_espaco_acima": false}""", arquivo).crop)
+        assertEquals(false, c.precisaAgua)
+        assertEquals(1_800_000L, c.duracaoAguaMs)
+    }
+
+    @Test fun acumulaTodosOsErros() {
+        val r = LeitorCrop.ler("wheat", """{"water_duration_seconds": -5, "precisa_agua": "sim"}""", arquivo)
+        assertNull(r.crop)
+        assertEquals(4, r.erros.size, r.erros.toString())
+        assertTrue(r.erros.all { it.startsWith("$arquivo: ") }, "cada erro diz o arquivo")
+        assertTrue(r.erros.any { "growth_time_seconds" in it && "ausente" in it })
+        assertTrue(r.erros.any { "precisa_espaco_acima" in it && "ausente" in it })
+        assertTrue(r.erros.any { "water_duration_seconds" in it })
+        assertTrue(r.erros.any { "precisa_agua" in it })
+    }
+
+    @Test fun numeroNegativoOuZeroNaoVale() {
+        for (v in listOf("0", "-1")) {
+            val r = LeitorCrop.ler("wheat", """{"growth_time_seconds": $v, "precisa_espaco_acima": true}""", arquivo)
+            assertNull(r.crop)
+            assertTrue(r.erros.single().contains("growth_time_seconds"))
+        }
+    }
+
+    @Test fun jsonQuebradoViraUmErro() {
+        val r = LeitorCrop.ler("wheat", "{ nao e json", arquivo)
+        assertNull(r.crop)
+        assertEquals(1, r.erros.size)
+    }
+
+    @Test fun raizQueNaoEObjetoViraUmErro() {
+        val r = LeitorCrop.ler("wheat", "[1,2]", arquivo)
+        assertNull(r.crop)
+        assertEquals(1, r.erros.size)
+    }
+
+    @Test fun regrasDeCrescimentoSaemDoCrop() {
+        val c = assertNotNull(LeitorCrop.ler("wheat", """{"growth_time_seconds": 600, "precisa_agua": true, "precisa_espaco_acima": true}""", arquivo).crop)
+        val regras = c.regras()
+        assertEquals(600_000L, regras.crescimentoMs)
+        assertTrue(regras.exigeAgua)
+    }
+
+    @Test fun oExemploEmbutidoEValido() {
+        val r = LeitorCrop.ler("wheat", Exemplos.WHEAT_JSON, arquivo)
+        assertEquals(emptyList(), r.erros)
+        assertEquals(600_000L, r.crop!!.crescimentoMs)
+        assertEquals(false, r.crop!!.precisaAgua, "parte 1 ainda nao tem rega")
+        assertTrue(r.crop!!.precisaEspacoAcima, "trigo e alto")
+    }
+}

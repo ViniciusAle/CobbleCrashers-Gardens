@@ -1,0 +1,85 @@
+package ccgardens
+
+import ccclient.api.GardensGateway
+import ccclient.block.CropBlock
+import ccclient.block.CropBlockEntity
+import ccgardens.config.CarregadorCrops
+import ccgardens.config.Crop
+import ccgardens.nucleo.Relogio
+import ccgardens.real.GatewayGardens
+import ccgardens.real.IndiceSalvo
+import ccgardens.real.PlantaNbt
+import ccgardens.real.RelogioSalvo
+import net.minecraft.network.chat.Component
+import net.minecraft.server.MinecraftServer
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.server.level.ServerPlayer
+import net.neoforged.fml.common.Mod
+import net.neoforged.fml.loading.FMLPaths
+import net.neoforged.neoforge.common.NeoForge
+import net.neoforged.neoforge.event.level.BlockEvent
+import net.neoforged.neoforge.event.server.ServerStartingEvent
+import net.neoforged.neoforge.event.server.ServerStoppedEvent
+import net.neoforged.neoforge.event.server.ServerStoppingEvent
+import net.neoforged.neoforge.event.tick.ServerTickEvent
+import org.apache.logging.log4j.LogManager
+
+/** Jardinagem e mutacoes da rede Cobble Crashers: so servidor. Os blocos e itens vivem no ccclient. */
+@Mod(CcgardensMod.ID)
+class CcgardensMod {
+    companion object {
+        const val ID = "ccgardens"
+        val LOGGER = LogManager.getLogger(ID)
+    }
+
+    @Volatile private var crops: Map<String, Crop> = emptyMap()
+    @Volatile private var relogio: Relogio? = null
+    @Volatile private var relogioSalvo: RelogioSalvo? = null
+
+    init {
+        NeoForge.EVENT_BUS.addListener<ServerStartingEvent> { iniciar(it.server) }
+        NeoForge.EVENT_BUS.addListener<ServerStoppingEvent> { batida() }
+        NeoForge.EVENT_BUS.addListener<ServerStoppedEvent> { relogio = null; relogioSalvo = null; GardensGateway.current = object : GardensGateway {} }
+        NeoForge.EVENT_BUS.addListener<ServerTickEvent.Post> { if (it.server.tickCount % 1200 == 0) batida() }
+        NeoForge.EVENT_BUS.addListener<BlockEvent.BreakEvent> { quebrar(it) }
+        LOGGER.info("ccgardens carregado")
+    }
+
+    private fun iniciar(server: MinecraftServer) {
+        val raiz = FMLPaths.CONFIGDIR.get().resolve("jardinagem")
+        val lidos = CarregadorCrops.carregar(raiz)
+        lidos.erros.forEach { LOGGER.error("config invalida: {}", it) }
+        crops = lidos.crops
+        LOGGER.info("crops carregados: {}", crops.keys)
+
+        val armazem = server.overworld().dataStorage
+        val salvoRelogio = armazem.computeIfAbsent(RelogioSalvo.FABRICA, RelogioSalvo.NOME)
+        val r = Relogio(System::currentTimeMillis, salvoRelogio.desligado, salvoRelogio.visto)
+        r.aoIniciarServidor()
+        LOGGER.info("servidor ficou desligado {} s (descontado do tempo de jardim)", r.desligadoAcumulado / 1000)
+        relogio = r; relogioSalvo = salvoRelogio
+        batida()
+
+        val indice = armazem.computeIfAbsent(IndiceSalvo.FABRICA, IndiceSalvo.NOME)
+        GardensGateway.current = GatewayGardens({ crops }, r, indice)
+    }
+
+    private fun batida() {
+        val r = relogio ?: return
+        val s = relogioSalvo ?: return
+        r.batida()
+        s.desligado = r.desligadoAcumulado; s.visto = r.visto; s.setDirty()
+    }
+
+    /** Quebrar: so o dono (e nunca solta nada: o bloco nao tem loot table). Plantas sem dono (comando) quebram livremente. */
+    private fun quebrar(ev: BlockEvent.BreakEvent) {
+        if (ev.state.block !is CropBlock) return
+        val level = ev.level as? ServerLevel ?: return
+        val dados = (level.getBlockEntity(ev.pos) as? CropBlockEntity)?.dados ?: return
+        val planta = PlantaNbt.ler(dados) ?: return
+        if (planta.dono != ev.player.uuid) {
+            ev.isCanceled = true
+            (ev.player as? ServerPlayer)?.displayClientMessage(Component.literal("Esta planta e de outro jogador."), true)
+        }
+    }
+}

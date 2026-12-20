@@ -1,0 +1,23 @@
+package ccgardens.real
+
+import ccgardens.nucleo.Planta
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.nbt.NbtUtils
+
+/** Os dados da planta no NBT do BlockEntity. Vazio ou incompleto (bloco posto por comando) vira null. */
+object PlantaNbt {
+    fun escrever(p: Planta): CompoundTag = CompoundTag().apply {
+        putString("crop", p.crop)
+        put("dono", NbtUtils.createUUID(p.dono))
+        putLong("plantadoEm", p.plantadoEm)
+        putLong("ultimaAtualizacao", p.ultimaAtualizacao)
+        putLong("crescimentoMs", p.crescimentoMs)
+        putLong("aguaAte", p.aguaAte)
+    }
+
+    fun ler(t: CompoundTag): Planta? {
+        if (!t.contains("crop") || !t.contains("dono") || !t.contains("ultimaAtualizacao")) return null
+        val dono = runCatching { NbtUtils.loadUUID(t.get("dono")!!) }.getOrNull() ?: return null
+        return Planta(t.getString("crop"), dono, t.getLong("plantadoEm"), t.getLong("ultimaAtualizacao"), t.getLong("crescimentoMs"), t.getLong("aguaAte"))
+    }
+}

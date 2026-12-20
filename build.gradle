@@ -1,0 +1,105 @@
+plugins {
+    id 'java-library'
+    id 'org.jetbrains.kotlin.jvm' version '2.3.0'
+    id 'net.neoforged.moddev' version '2.0.148'
+    id 'idea'
+}
+
+version = mod_version
+group = mod_group_id
+
+repositories {
+    mavenLocal()
+    mavenCentral()
+    maven {
+        name = 'KotlinForForge'
+        url = 'https://thedarkcolour.github.io/KotlinForForge/'
+    }
+}
+
+base {
+    archivesName = 'ccgardens'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+kotlin.jvmToolchain(21)
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// Server-only mod: players install nothing. The jar goes to the host and the dedicated server.
+neoForge {
+    version = project.neo_version
+
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+
+    runs {
+        server {
+            server()
+            programArgument '--nogui'
+            gameDirectory = project.file('run-server')
+        }
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+    }
+}
+
+dependencies {
+    implementation "thedarkcolour:kotlinforforge-neoforge:${kff_version}"
+
+    // A economia e o unico guardiao de saldos (so servidor): compila contra o jar do mavenLocal (publishToMavenLocal na economia).
+    // Em runServer o jar da economia vai em run-server/mods, como em producao.
+    compileOnly "ccecon:cobblecrashers-economy:${ccecon_version}"
+    // O mod de menus: so as classes da API/protocolo (jar no mavenLocal; em runServer o jar vai em run-server/mods).
+    compileOnly "ccclient:ccclient:${ccclient_version}"
+    // O servidor de teste carrega os jars; os testes unitarios de nucleo/ e config/ nao tocam no Minecraft.
+    testImplementation "ccclient:ccclient:${ccclient_version}"
+    testImplementation "ccecon:cobblecrashers-economy:${ccecon_version}"
+
+    testImplementation 'com.google.code.gson:gson:2.11.0'
+    testImplementation platform('org.junit:junit-bom:5.11.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description,
+            ccecon_version_range   : ccecon_version_range,
+            ccclient_version_range   : ccclient_version_range
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+// Deixa o console do runServer ler comandos do teclado/pipe.
+tasks.matching { it.name == 'runServer' }.configureEach { standardInput = System.in }
+neoForge.runs.configureEach { systemProperty 'ccgardens.dev', 'true' }
