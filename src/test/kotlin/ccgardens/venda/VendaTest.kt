@@ -17,16 +17,16 @@ class QuedaSimulada : Error("queda simulada")
 
 /** Colheitas do jogador: (crop, estrelas) -> quantidade. */
 class ColheitaFalsa : PortaColheita {
-    val itens = HashMap<Triple<UUID, String, Int>, Long>()
-    fun dar(j: UUID, crop: String, estrelas: Int, n: Long) { itens.merge(Triple(j, crop, estrelas), n, Long::plus) }
-    fun total(j: UUID, crop: String, estrelas: Int) = itens[Triple(j, crop, estrelas)] ?: 0L
-    override fun contar(jogador: UUID, crop: String, estrelas: Int) = total(jogador, crop, estrelas)
+    val itens = HashMap<Pair<UUID, ChaveColheita>, Long>()
+    fun dar(j: UUID, crop: String, estrelas: Int, n: Long, mut: String = "") { itens.merge(j to ChaveColheita(crop, estrelas, mut), n, Long::plus) }
+    fun total(j: UUID, crop: String, estrelas: Int, mut: String = "") = itens[j to ChaveColheita(crop, estrelas, mut)] ?: 0L
+    override fun contar(jogador: UUID, chave: ChaveColheita) = total(jogador, chave.crop, chave.estrelas, chave.mut)
     override fun remover(jogador: UUID, linhas: List<ItemVenda>): Boolean {
-        if (linhas.any { total(jogador, it.crop, it.estrelas) < it.qtd }) return false
-        linhas.forEach { itens.merge(Triple(jogador, it.crop, it.estrelas), -it.qtd.toLong(), Long::plus) }
+        if (linhas.any { contar(jogador, it.chave()) < it.qtd }) return false
+        linhas.forEach { itens.merge(jogador to it.chave(), -it.qtd.toLong(), Long::plus) }
         return true
     }
-    override fun devolver(jogador: UUID, linhas: List<ItemVenda>) { linhas.forEach { dar(jogador, it.crop, it.estrelas, it.qtd.toLong()) } }
+    override fun devolver(jogador: UUID, linhas: List<ItemVenda>) { linhas.forEach { dar(jogador, it.crop, it.estrelas, it.qtd.toLong(), it.mut) } }
 }
 
 class DiarioMemoria : DiarioVenda {
@@ -54,7 +54,7 @@ class VendaTest {
     private val eco = EconomiaFalsa().also { it.registrarMoeda(coins) }
     private val colheita = ColheitaFalsa()
     private val diario = DiarioMemoria()
-    private val precos: (String, Int) -> Long? = { crop, estrelas -> if (crop == "wheat") 20L * estrelas else null }
+    private val precos: (ChaveColheita) -> Long? = { k -> if (k.crop == "wheat") 20L * k.estrelas * (if (k.mut == "golden") 2 else 1) else null }
 
     private fun servico(e: Economia = eco, dia: DiarioVenda = diario) =
         ServicoVenda(e, colheita, precos, "coins", { relogio }, dia, { avisos += it }, Runnable::run, { "tx${ids++}" })
@@ -178,6 +178,24 @@ class VendaTest {
         diario.gravar(TxVenda("t8", EstadoVenda.RESERVADA, 0, ana.toString(), "Ana", "coins", 40, listOf(trigo(1, 2, 20))))
         servico().recuperar()
         assertEquals(EstadoVenda.RECUSADA, diario.ultimos().single().estado)
+    }
+
+    @Test fun mutacaoSeparaAPilhaEMudaOPreco() {
+        colheita.dar(ana, "wheat", 1, 3); colheita.dar(ana, "wheat", 1, 2, "golden")
+        val r = servico().vender(pedido(1, trigo(1, 2, 40).copy(mut = "golden"))).get()
+        assertTrue(r.ok, r.mensagem); assertEquals(80L, r.total)
+        assertEquals(3L, colheita.total(ana, "wheat", 1), "a pilha sem mutacao nao foi tocada")
+        assertEquals(0L, colheita.total(ana, "wheat", 1, "golden"))
+    }
+
+    @Test fun naoVendeMutacaoQueNaoTem() {
+        colheita.dar(ana, "wheat", 1, 3)
+        assertEquals(MotivoVenda.SEM_ITEM, servico().vender(pedido(1, trigo(1, 1, 20).copy(mut = "golden"))).get().motivo)
+    }
+
+    @Test fun textoDeMutacaoForjadoERecusado() {
+        colheita.dar(ana, "wheat", 1, 3)
+        assertEquals(MotivoVenda.PEDIDO_INVALIDO, servico().vender(pedido(1, trigo(1, 1, 20).copy(mut = "Golden;DROP"))).get().motivo)
     }
 
     @Test fun diarioGravaAntesDeAgir() {

@@ -1,5 +1,6 @@
 package ccgardens.real
 
+import ccgardens.nucleo.HistoricoEventos
 import ccgardens.nucleo.IndicePlantas
 import ccgardens.nucleo.PerfisJardim
 import ccgardens.nucleo.PosicaoPlanta
@@ -68,6 +69,31 @@ class PerfisSalvo(val perfis: PerfisJardim = PerfisJardim()) : SavedData() {
                 runCatching { NbtUtils.loadUUID(c.get("id")!!) }.getOrNull()?.let { mapa[it] = c.getLong("xp") }
             }
             return PerfisSalvo(PerfisJardim(mapa))
+        }
+    }
+}
+
+/** O historico de janelas dos eventos (SavedData do Overworld). Janelas abertas sao gravadas fechadas em [agora]; ao voltar, o monitor reabre o que ainda estiver ativo. */
+class HistoricoSalvo(val historico: HistoricoEventos = HistoricoEventos(), var agora: () -> Long = { 0L }) : SavedData() {
+    override fun save(tag: CompoundTag, registries: HolderLookup.Provider): CompoundTag {
+        val lista = ListTag()
+        val t = agora()
+        val todas = HashMap<String, MutableList<Pair<Long, Long>>>()
+        historico.todasJanelas().forEach { (id, l) -> todas[id] = l.toMutableList() }
+        historico.abertasDesde().forEach { (id, ini) -> todas.getOrPut(id) { ArrayList() }.add(ini to maxOf(ini, t)) }
+        for ((id, l) in todas) for ((a, b) in l) lista.add(CompoundTag().apply { putString("evento", id); putLong("de", a); putLong("ate", b) })
+        tag.put("janelas", lista)
+        return tag
+    }
+
+    companion object {
+        const val NOME = "ccgardens_eventos"
+        val FABRICA = Factory({ HistoricoSalvo() }, { tag, _ -> carregar(tag) }, null)
+
+        fun carregar(tag: CompoundTag): HistoricoSalvo {
+            val mapa = HashMap<String, MutableList<Pair<Long, Long>>>()
+            tag.getList("janelas", Tag.TAG_COMPOUND.toInt()).map { it as CompoundTag }.forEach { c -> mapa.getOrPut(c.getString("evento")) { ArrayList() }.add(c.getLong("de") to c.getLong("ate")) }
+            return HistoricoSalvo(HistoricoEventos(mapa))
         }
     }
 }

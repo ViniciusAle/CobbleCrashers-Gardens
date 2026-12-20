@@ -4,7 +4,15 @@ import ccclient.api.GardensGateway
 import ccclient.block.CropBlock
 import ccclient.block.CropBlockEntity
 import ccclient.registry.GardensRegistry
+import ccgardens.config.ConfigMutacoes
 import ccgardens.config.Crop
+import ccgardens.config.TipoEvento
+import ccgardens.nucleo.DefMutacao
+import ccgardens.nucleo.FonteMut
+import ccgardens.nucleo.Mutacoes
+import ccgardens.nucleo.RegrasMutacao
+import ccgardens.nucleo.VisualMut
+import ccclient.block.Visual
 import ccgardens.config.Geral
 import ccgardens.nucleo.Ajuda
 import ccgardens.nucleo.Avanco
@@ -51,6 +59,8 @@ class GatewayGardens(
     private val perfis: PerfisSalvo,
     private val relogio: Relogio,
     private val indice: IndiceSalvo,
+    private val mut: () -> ConfigMutacoes,
+    private val historico: HistoricoSalvo,
 ) : GardensGateway {
 
     override fun plant(player: ServerPlayer, level: ServerLevel, clicked: BlockPos, face: Direction, hand: InteractionHand, crop: String): InteractionResult {
@@ -72,7 +82,7 @@ class GatewayGardens(
         level.setBlock(onde, bloco.defaultBlockState(), 3)
         val be = level.getBlockEntity(onde) as? CropBlockEntity ?: run { level.removeBlock(onde, false); return InteractionResult.FAIL }
         val agora = relogio.agora()
-        val planta = Planta(cfg.id, player.uuid, plantadoEm = agora, ultimaAtualizacao = agora)
+        val planta = Planta(cfg.id, player.uuid, plantadoEm = agora, ultimaAtualizacao = agora, ultimaRolagem = agora)
         be.dados = PlantaNbt.escrever(planta)
         indice.indice.adicionar(player.uuid, pos(level, onde)); indice.setDirty()
         if (!player.isCreative) player.getItemInHand(hand).shrink(1)
@@ -90,8 +100,9 @@ class GatewayGardens(
         val cfg = crops()[planta.crop] ?: return negar(player, "Esta planta está desativada na configuração.")
         if (planta.dono != player.uuid) return negar(player, "Esta planta é de outro jogador.")
 
-        val agora = Avanco.avancar(planta, relogio.agora(), cfg.regras())
+        val agora = aplicarMutacoes(level, pos, Avanco.avancar(planta, relogio.agora(), cfg.regras()))
         if (agora != planta) be.dados = PlantaNbt.escrever(agora)
+        val mutacoesDaColheita = agora.mutacoes
         if (Avanco.estagio(agora, cfg.regras()) < 2) return negar(player, "Ainda não está madura.")
 
         val colheita = GardensRegistry.HARVESTS[cfg.id]?.get() ?: return InteractionResult.FAIL
@@ -100,10 +111,11 @@ class GatewayGardens(
         val nivelAntes = nivelDe(player.uuid)
         val estrelas = Estrelas.sortear(nivelAntes, niveis().estrelas, level.random.nextDouble())
         item.set(DataComponents.CUSTOM_DATA, CustomData.of(CompoundTag().apply {
-            putString("crop", cfg.id); putInt("estrelas", estrelas); put("mutacoes", net.minecraft.nbt.ListTag())
+            putString("crop", cfg.id); putInt("estrelas", estrelas)
+            put("mutacoes", net.minecraft.nbt.ListTag().also { l -> mutacoesDaColheita.sorted().forEach { l.add(net.minecraft.nbt.StringTag.valueOf(it)) } })
         }))
         item.set(DataComponents.ITEM_NAME, Component.literal(nome(cfg.id)))
-        item.set(DataComponents.LORE, ItemLore(listOf(Component.literal("Qualidade: " + "★".repeat(estrelas)))))
+        item.set(DataComponents.LORE, ItemLore(listaLore(estrelas, mutacoesDaColheita)))
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3) // onRemove -> removed(): tira do indice
         player.inventory.add(item)
         val xp = cfg.xpColheita * estrelas
@@ -113,13 +125,61 @@ class GatewayGardens(
         return InteractionResult.SUCCESS
     }
 
+    /** Ids e nomes das mutacoes (so as que ainda existem na config). */
+    private fun mapaMut(): Map<String, DefMutacao> = mut().mutacoes.associateBy { it.id }
+
+    fun listaLore(estrelas: Int, ids: Set<String>): List<Component> {
+        val linhas = mutableListOf<Component>(Component.literal("Qualidade: " + "★".repeat(estrelas)))
+        val nomes = ids.sorted().mapNotNull { mapaMut()[it]?.nome }
+        if (nomes.isNotEmpty()) linhas += Component.literal("Mutações: " + nomes.joinToString(", "))
+        return linhas
+    }
+
+    /** Para devolver itens da venda: o lore a partir do texto de mutacoes (ids separados por virgula). */
+    fun listaLore2(estrelas: Int, mut: String): List<Component> = listaLore(estrelas, mut.split(",").filter { it.isNotEmpty() }.toSet())
+
+    /** Chance por rolagem = chance da mutacao x (1 + bonus da ajuda dos vizinhos); chuva so com ceu aberto; evento so no Overworld. */
+    private fun fatorChance(level: ServerLevel, pos: BlockPos, p: Planta): (DefMutacao) -> Double = { m ->
+        val tipo = m.evento?.let { id -> mut().eventos.eventos.firstOrNull { it.id == id }?.tipo }
+        when {
+            m.fonte == FonteMut.EVENTO && level.dimension() != net.minecraft.world.level.Level.OVERWORLD -> 0.0
+            tipo == TipoEvento.CHUVA && !level.canSeeSky(pos.above()) -> 0.0
+            else -> 1.0 + (if (p.bonusAjuda) geral().ajudaBonusPercent / 100.0 else 0.0)
+        }
+    }
+
+    /** Roda as rolagens de mutacao pendentes (tempo com agua e janelas de evento) e devolve a planta com as novas. */
+    private fun aplicarMutacoes(level: ServerLevel, pos: BlockPos, p: Planta): Planta {
+        val m = mut()
+        if (m.mutacoes.isEmpty()) return p
+        val r = Mutacoes.rolar(p, relogio.agora(), RegrasMutacao(m.eventos.intervaloMs, m.eventos.maxRolagens, m.mutacoes), historico.historico, fatorChance(level, pos, p)) { level.random.nextDouble() }
+        return if (r.novas.isEmpty() && r.ultimaRolagem == p.ultimaRolagem) p else p.copy(mutacoes = p.mutacoes + r.novas, ultimaRolagem = r.ultimaRolagem)
+    }
+
+    /** Quais eventos estao ativos agora (so o Overworld importa). Onda de calor: sorteada por dia de jogo, igual para todos. */
+    private fun eventosAtivos(server: net.minecraft.server.MinecraftServer): Set<String> {
+        val over = server.overworld()
+        return mut().eventos.eventos.filter { e ->
+            when (e.tipo) {
+                TipoEvento.CHUVA -> over.isRaining
+                TipoEvento.LUA_CHEIA -> over.isNight && over.moonPhase == 0
+                TipoEvento.ONDA_DE_CALOR -> {
+                    val dia = over.dayTime / 24000L
+                    java.util.Random(over.seed xor (dia * -7046029254386353131L) xor e.id.hashCode().toLong()).nextDouble() < e.chancePorDia
+                }
+            }
+        }.map { it.id }.toSet()
+    }
+
+    private var ativosAntes: Set<String> = emptySet()
+
     override fun tick(level: ServerLevel, pos: BlockPos, state: BlockState) {
         val bloco = state.block as? CropBlock ?: return
         val be = level.getBlockEntity(pos) as? CropBlockEntity ?: return
         val planta = PlantaNbt.ler(be.dados) ?: return
         val cfg = crops()[planta.crop] ?: return
         val regras = cfg.regras()
-        val nova = Avanco.avancar(planta, relogio.agora(), regras)
+        val nova = aplicarMutacoes(level, pos, Avanco.avancar(planta, relogio.agora(), regras))
         if (nova != planta) be.dados = PlantaNbt.escrever(nova)
         // cura o indice se a planta chegou por fora (WorldEdit, comando) ou o indice se perdeu
         val p = pos(level, pos)
@@ -134,6 +194,13 @@ class GatewayGardens(
      * bloco ou se o chunk mexer). O tempo continua vindo de timestamp; isto so garante que alguem olhe a planta.
      */
     fun varrer(server: net.minecraft.server.MinecraftServer) {
+        val ativos = eventosAtivos(server)
+        if (ativos != ativosAntes) {
+            ativosAntes = ativos
+            historico.historico.atualizar(relogio.agora(), ativos)
+            historico.historico.podar(relogio.agora() - 7L * 24 * 3600 * 1000)
+            historico.setDirty()
+        }
         for ((_, p) in indice.indice.entradas()) {
             val nivel = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, net.minecraft.resources.ResourceLocation.parse(p.dimensao))) ?: continue
             val bp = BlockPos.of(p.pos)
@@ -244,8 +311,10 @@ class GatewayGardens(
         val estagio = Avanco.estagio(planta, cfg.regras())
         val nivel = Hidratacao.nivel(planta.aguaAte, agora, cfg.duracaoAguaMs)
         val agua = when (Hidratacao.exibicao(nivel)) { NivelAgua.OK -> Agua.OK; NivelAgua.BAIXA -> Agua.BAIXA; NivelAgua.SECA -> Agua.SECA }
-        if (estagio != state.getValue(CropBlock.AGE) || agua != state.getValue(CropBlock.AGUA))
-            level.setBlock(pos, state.setValue(CropBlock.AGE, estagio).setValue(CropBlock.AGUA, agua), 3)
+        val ap = Mutacoes.aparencia(planta.mutacoes, mapaMut())
+        val visual = when (ap.visual) { VisualMut.NENHUM -> Visual.NORMAL; VisualMut.DOURADO -> Visual.DOURADO; VisualMut.ESTRANHO -> Visual.ESTRANHO }
+        if (estagio != state.getValue(CropBlock.AGE) || agua != state.getValue(CropBlock.AGUA) || ap.gigante != state.getValue(CropBlock.GIGANTE) || visual != state.getValue(CropBlock.VISUAL))
+            level.setBlock(pos, state.setValue(CropBlock.AGE, estagio).setValue(CropBlock.AGUA, agua).setValue(CropBlock.GIGANTE, ap.gigante).setValue(CropBlock.VISUAL, visual), 3)
         // o solo escurece com a agua (o farmland vanilla mostra a umidade de 0 a 7)
         val solo = level.getBlockState(pos.below())
         if (solo.`is`(Blocks.FARMLAND)) {

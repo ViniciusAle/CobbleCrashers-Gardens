@@ -16,12 +16,16 @@ object PlantaNbt {
         putLong("aguaAte", p.aguaAte)
         putBoolean("bonusAjuda", p.bonusAjuda)
         put("ajudantes", ListTag().also { l -> p.ajudantes.forEach { l.add(NbtUtils.createUUID(it)) } })
+        put("mutacoes", ListTag().also { l -> p.mutacoes.sorted().forEach { l.add(net.minecraft.nbt.StringTag.valueOf(it)) } })
+        putLong("ultimaRolagem", p.ultimaRolagem)
+        p.mulch?.let { putString("mulch", it) }
     }
 
     fun ler(t: CompoundTag): Planta? {
         if (!t.contains("crop") || !t.contains("dono") || !t.contains("ultimaAtualizacao")) return null
         val dono = runCatching { NbtUtils.loadUUID(t.get("dono")!!) }.getOrNull() ?: return null
         return Planta(t.getString("crop"), dono, t.getLong("plantadoEm"), t.getLong("ultimaAtualizacao"), t.getLong("crescimentoMs"), t.getLong("aguaAte"),
-            t.getList("ajudantes", 11).mapNotNull { runCatching { NbtUtils.loadUUID(it) }.getOrNull() }.toSet(), t.getBoolean("bonusAjuda"))
+            t.getList("ajudantes", 11).mapNotNull { runCatching { NbtUtils.loadUUID(it) }.getOrNull() }.toSet(), t.getBoolean("bonusAjuda"),
+            t.getList("mutacoes", 8).map { it.asString }.toSet(), t.getLong("ultimaRolagem"), if (t.contains("mulch")) t.getString("mulch") else null)
     }
 }

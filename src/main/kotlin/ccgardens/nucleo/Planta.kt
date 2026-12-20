@@ -15,6 +15,12 @@ data class Planta(
     val aguaAte: Long = 0,
     val ajudantes: Set<UUID> = emptySet(),
     val bonusAjuda: Boolean = false,
+    /** Ids das mutacoes que a planta ja ganhou (cada uma so uma vez). */
+    val mutacoes: Set<String> = emptySet(),
+    /** Ate quando (tempo de jardim) as rolagens de mutacao ja foram feitas. */
+    val ultimaRolagem: Long = 0,
+    /** Id do mulch aplicado (ex.: "growth"), ou null. */
+    val mulch: String? = null,
 )
 
 /** O que muda o crescimento de um crop (vem do JSON do crop). */

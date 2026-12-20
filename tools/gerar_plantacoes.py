@@ -207,9 +207,34 @@ def fan(M, rng, x, z, sprites, n, y0=GY+1.5, tilts=(22.5, 45), yaws=1):
         M.yplane(x, z, w, y0, h, rect, rng.choice([-45, 45, 22.5, -22.5]))
 
 def blockstate(cid):
-    """So `age` escolhe modelo por enquanto; agua, gigante e visual existem no bloco mas ainda nao mudam o modelo (partes 2 e 5)."""
-    v = {f"age={a}": {"model": f"{NS}:block/{cid}_stage{a}"} for a in range(3)}
+    """`age` escolhe o estagio; no estagio maduro (2) `gigante` e `visual` escolhem a variante. Agua nao muda o modelo.
+    Chaves completas no estagio 2 (uma so casa cada estado). O visual `estranho` usa o modelo normal ate a parte 6."""
+    v = {"age=0": {"model": f"{NS}:block/{cid}_stage0"}, "age=1": {"model": f"{NS}:block/{cid}_stage1"}}
+    for gig in ("false", "true"):
+        for vis in ("normal", "dourado", "estranho"):
+            base = f"{cid}_giant" if gig == "true" else f"{cid}_stage2"
+            nome = base + "_gold" if vis == "dourado" else base
+            v[f"age=2,gigante={gig},visual={vis}"] = {"model": f"{NS}:block/{nome}"}
     with open(os.path.join(BST, f"{cid}.json"), "w", encoding="utf-8") as f: json.dump({"variants": v}, f, indent=2)
+
+def dourar(im):
+    """Mesma imagem com a luminancia mapeada numa rampa dourada (sombras e detalhes continuam)."""
+    out = im.copy(); px = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            r, g, b, a = px[x, y]
+            if a == 0: continue
+            l = (0.299*r + 0.587*g + 0.114*b) / 255.0
+            l = min(1.0, l ** 0.8 * 1.15)
+            lo, hi = (92, 58, 4), (255, 226, 92)
+            px[x, y] = tuple(int(lo[i] + (hi[i]-lo[i]) * l) for i in range(3)) + (a,)
+    return out
+
+def variantes_douradas(cid, atlas_im):
+    dourar(atlas_im).save(os.path.join(TEX, f"{cid}_gold.png"))
+    for nome in (f"{cid}_stage2", f"{cid}_giant"):
+        with open(os.path.join(MOD, nome + ".json"), encoding="utf-8") as f: txt = f.read()
+        with open(os.path.join(MOD, nome + "_gold.json"), "w", encoding="utf-8") as f: f.write(txt.replace(f"{NS}:block/{cid}\"", f"{NS}:block/{cid}_gold\""))
 
 # Texturas provisorias dos itens (vanilla) ate o dono fornecer a arte; so o trigo por enquanto.
 ITEM_TEX = {
@@ -715,6 +740,7 @@ def main(argv=None):
         else: make_giant(cid)
         fit_block(cid + '_giant')
         A.im.save(os.path.join(TEX, f"{cid}.png"))
+        variantes_douradas(cid, A.im)
         blockstate(cid)
         if cid in ITEM_TEX: item_models(cid)
     print("ok:", ", ".join(order))

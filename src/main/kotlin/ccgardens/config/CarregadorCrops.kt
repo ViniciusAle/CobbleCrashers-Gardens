@@ -5,7 +5,10 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /** Os crops lidos e os erros de todos os arquivos juntos. */
-data class CropsCarregados(val crops: Map<String, Crop>, val geral: Geral, val niveis: Niveis, val erros: List<String>)
+data class CropsCarregados(
+    val crops: Map<String, Crop>, val geral: Geral, val niveis: Niveis, val erros: List<String>,
+    val eventos: ConfigEventos = ConfigEventos(60_000, 100, emptyList()), val mutacoes: List<ccgardens.nucleo.DefMutacao> = emptyList(),
+)
 
 /** Le a config do jardim: `geral.json` e os arquivos json de `crops/`. Cria os exemplos que faltarem (os 10 crops, o geral e os niveis). Config invalido nao e aplicado (o geral cai nos padroes). */
 object CarregadorCrops {
@@ -30,6 +33,15 @@ object CarregadorCrops {
         if (!Files.exists(arqNiveis)) Files.writeString(arqNiveis, Exemplos.NIVEIS_JSON)
         val rn = try { LeitorNiveis.ler(Files.readString(arqNiveis), "niveis.json") } catch (e: Exception) { ResultadoNiveis(null, listOf("niveis.json: nao consegui ler (${e.message})")) }
         erros += rn.erros
-        return CropsCarregados(crops, rg.geral ?: Geral(), rn.niveis ?: Niveis.padrao(), erros)
+        val arqEv = raiz.resolve("eventos.json")
+        if (!Files.exists(arqEv)) Files.writeString(arqEv, Exemplos.EVENTOS_JSON)
+        val re = try { LeitorEventos.ler(Files.readString(arqEv), "eventos.json") } catch (e: Exception) { ResultadoEventos(null, listOf("eventos.json: nao consegui ler (${e.message})")) }
+        erros += re.erros
+        val eventos = re.config ?: ConfigEventos(60_000, 100, emptyList())
+        val arqMu = raiz.resolve("mutacoes.json")
+        if (!Files.exists(arqMu)) Files.writeString(arqMu, Exemplos.MUTACOES_JSON)
+        val rm = try { LeitorMutacoes.ler(Files.readString(arqMu), "mutacoes.json", eventos.eventos.map { it.id }.toSet()) } catch (e: Exception) { ResultadoMutacoes(emptyList(), listOf("mutacoes.json: nao consegui ler (${e.message})")) }
+        erros += rm.erros
+        return CropsCarregados(crops, rg.geral ?: Geral(), rn.niveis ?: Niveis.padrao(), erros, eventos, rm.mutacoes)
     }
 }

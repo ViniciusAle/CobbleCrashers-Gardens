@@ -47,6 +47,7 @@ class CcgardensMod {
     @Volatile private var crops: Map<String, Crop> = emptyMap()
     @Volatile private var geral: Geral = Geral()
     @Volatile private var niveis: Niveis = Niveis.padrao()
+    @Volatile private var mutConfig = ccgardens.config.ConfigMutacoes(ccgardens.config.ConfigEventos(60_000, 100, emptyList()), emptyList())
     @Volatile private var gateway: GatewayGardens? = null
     @Volatile private var relogio: Relogio? = null
     @Volatile private var relogioSalvo: RelogioSalvo? = null
@@ -75,6 +76,7 @@ class CcgardensMod {
         crops = lidos.crops
         geral = lidos.geral
         niveis = lidos.niveis
+        mutConfig = ccgardens.config.ConfigMutacoes(lidos.eventos, lidos.mutacoes)
         LOGGER.info("crops carregados: {}", crops.keys)
 
         val armazem = server.overworld().dataStorage
@@ -87,20 +89,22 @@ class CcgardensMod {
 
         val indice = armazem.computeIfAbsent(IndiceSalvo.FABRICA, IndiceSalvo.NOME)
         val perfis = armazem.computeIfAbsent(PerfisSalvo.FABRICA, PerfisSalvo.NOME)
-        val g = GatewayGardens({ crops }, { geral }, { niveis }, perfis, r, indice)
+        val historico = armazem.computeIfAbsent(ccgardens.real.HistoricoSalvo.FABRICA, ccgardens.real.HistoricoSalvo.NOME)
+        historico.agora = { r.agora() }
+        val g = GatewayGardens({ crops }, { geral }, { niveis }, perfis, r, indice, { mutConfig }, historico)
         gateway = g
         GardensGateway.current = g
 
         servidor = server
         val eco = Ccecon.api()
-        val colheita = ColheitaInventario { servidor }
+        val colheita = ColheitaInventario({ servidor }, g::listaLore2)
         val diario = DiarioVendaArquivo(FMLPaths.GAMEDIR.get().resolve("ccgardens").resolve("vendas.jsonl"))
-        val sv = ServicoVenda(eco, colheita, { c, e -> tela?.preco(c, e) }, geral.moedaVenda, System::currentTimeMillis, diario, { m ->
+        val sv = ServicoVenda(eco, colheita, { k -> tela?.preco(k) }, geral.moedaVenda, System::currentTimeMillis, diario, { m ->
             LOGGER.error(m); servidor?.playerList?.players?.filter { it.hasPermissions(2) }?.forEach { it.sendSystemMessage(Component.literal(m)) }
         }, { server.execute(it) })
         sv.recuperar().forEach { LOGGER.warn("recuperacao de venda: {}", it) }
         venda = sv
-        val t = TelaJardim({ crops }, { geral }, g, colheita, sv, { p, moeda -> eco.saldo(p.uuid, moeda) }, { m -> eco.moeda(m)?.simbolo ?: m })
+        val t = TelaJardim({ crops }, { mutConfig.mutacoes }, { geral }, g, colheita, sv, { p, moeda -> eco.saldo(p.uuid, moeda) }, { m -> eco.moeda(m)?.simbolo ?: m })
         tela = t
         GardenScreenGateway.current = t
     }

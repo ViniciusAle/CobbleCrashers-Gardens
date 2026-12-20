@@ -106,3 +106,27 @@ object LeitorCrop {
         return ResultadoCrop(Crop(id, crescimento!! * 1000, agua!! * 1000, precisaAgua!!, espaco!!, xp!!, preco!!), emptyList())
     }
 }
+
+val Exemplos.EVENTOS_JSON: String get() = """
+{
+  "tick_interval_seconds": 60,
+  "max_rolls_per_update": 100,
+  "events": {
+    "rain": { "name": "Chuva", "type": "rain" },
+    "full_moon": { "name": "Lua Cheia", "type": "full_moon" },
+    "heat_wave": { "name": "Onda de Calor", "type": "heat_wave", "chance_per_day": 0.15 }
+  }
+}
+""".trimStart()
+
+val Exemplos.MUTACOES_JSON: String get() = """
+{
+  "mutations": {
+    "rainy":   { "name": "Chuvosa",       "price_multiplier": 1.5, "source": "event", "event": "rain",      "chance": 0.10 },
+    "lunar":   { "name": "Lunar",         "price_multiplier": 2.0, "source": "event", "event": "full_moon", "chance": 0.08 },
+    "scorched":{ "name": "Aquecida",      "price_multiplier": 1.8, "source": "event", "event": "heat_wave", "chance": 0.08 },
+    "giant":   { "name": "Gigantesco",    "price_multiplier": 3.0, "source": "time", "chance": 0.01, "giant": true },
+    "golden":  { "name": "Dourado",       "price_multiplier": 2.5, "source": "time", "chance": 0.005, "visual": "golden", "visual_priority": 10 }
+  }
+}
+""".trimStart()

@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit
 class ServicoVenda(
     private val eco: Economia,
     private val colheita: PortaColheita,
-    private val precos: (crop: String, estrelas: Int) -> Long?,
+    private val precos: (ChaveColheita) -> Long?,
     private val moeda: String,
     private val relogio: () -> Long,
     private val diario: DiarioVenda,
@@ -28,7 +28,7 @@ class ServicoVenda(
     private val executor: Executor,
     private val novoId: () -> String = { UUID.randomUUID().toString() },
 ) {
-    companion object { const val MAX_LINHAS = 64; const val MAX_QTD = 2304 }
+    companion object { const val MAX_LINHAS = 64; const val MAX_QTD = 2304; private val MUT = Regex("[a-z0-9_,]*") }
 
     private val ocupados = ConcurrentHashMap.newKeySet<UUID>()
     private val recentes = ConcurrentHashMap<UUID, ArrayDeque<Int>>()
@@ -51,18 +51,18 @@ class ServicoVenda(
 
     fun vender(p: PedidoVenda): CompletableFuture<ResultadoVenda> {
         if (p.itens.isEmpty() || p.itens.size > MAX_LINHAS) return recusa(MotivoVenda.PEDIDO_INVALIDO, "Pedido inválido.")
-        if (p.itens.any { it.qtd < 1 || it.qtd > MAX_QTD || it.estrelas !in 1..3 || it.preco < 0 }) return recusa(MotivoVenda.PEDIDO_INVALIDO, "Pedido inválido.")
-        if (p.itens.map { it.crop to it.estrelas }.toSet().size != p.itens.size) return recusa(MotivoVenda.PEDIDO_INVALIDO, "Pedido inválido (linha repetida).")
+        if (p.itens.any { it.qtd < 1 || it.qtd > MAX_QTD || it.estrelas !in 1..3 || it.preco < 0 || it.mut.length > 200 || !MUT.matches(it.mut) }) return recusa(MotivoVenda.PEDIDO_INVALIDO, "Pedido inválido.")
+        if (p.itens.map { it.chave() }.toSet().size != p.itens.size) return recusa(MotivoVenda.PEDIDO_INVALIDO, "Pedido inválido (linha repetida).")
         if (jaVisto(p.jogador, p.requestId)) return recusa(MotivoVenda.DUPLICADO, "Pedido repetido.")
         if (!ocupados.add(p.jogador)) return recusa(MotivoVenda.OCUPADO, "Aguarde a venda anterior terminar.")
 
         val f = CompletableFuture<ResultadoVenda>()
         f.whenComplete { _, _ -> ocupados.remove(p.jogador) }
         try {
-            val atuais = p.itens.map { l -> precos(l.crop, l.estrelas)?.let { PrecoItem(l.crop, l.estrelas, it) } ?: return fim(f, ResultadoVenda(false, MotivoVenda.PEDIDO_INVALIDO, "Planta desconhecida: ${l.crop}.")) }
+            val atuais = p.itens.map { l -> precos(l.chave())?.let { PrecoItem(l.crop, l.estrelas, l.mut, it) } ?: return fim(f, ResultadoVenda(false, MotivoVenda.PEDIDO_INVALIDO, "Planta desconhecida: ${l.crop}.")) }
             val mudou = p.itens.indices.filter { atuais[it].preco < p.itens[it].preco }
             if (mudou.isNotEmpty()) return fim(f, ResultadoVenda(false, MotivoVenda.PRECO_MUDOU, "O preço mudou.", precosNovos = atuais))
-            if (p.itens.any { colheita.contar(p.jogador, it.crop, it.estrelas) < it.qtd }) return fim(f, ResultadoVenda(false, MotivoVenda.SEM_ITEM, "Você não tem esses itens."))
+            if (p.itens.any { colheita.contar(p.jogador, it.chave()) < it.qtd }) return fim(f, ResultadoVenda(false, MotivoVenda.SEM_ITEM, "Você não tem esses itens."))
             val linhas = p.itens.indices.map { p.itens[it].copy(preco = atuais[it].preco) }
             val total = try { linhas.fold(0L) { acc, l -> Math.addExact(acc, Math.multiplyExact(l.preco, l.qtd.toLong())) } } catch (_: ArithmeticException) {
                 return fim(f, ResultadoVenda(false, MotivoVenda.PEDIDO_INVALIDO, "Valor total grande demais."))
