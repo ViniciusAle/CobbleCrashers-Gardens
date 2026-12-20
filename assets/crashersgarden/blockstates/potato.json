@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "age=0": {
+      "model": "crashersgarden:block/potato_stage0"
+    },
+    "age=1": {
+      "model": "crashersgarden:block/potato_stage1"
+    },
+    "age=2": {
+      "model": "crashersgarden:block/potato_stage2"
+    }
+  }
+}
