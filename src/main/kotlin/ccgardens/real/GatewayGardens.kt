@@ -76,6 +76,8 @@ class GatewayGardens(
         be.dados = PlantaNbt.escrever(planta)
         indice.indice.adicionar(player.uuid, pos(level, onde)); indice.setDirty()
         if (!player.isCreative) player.getItemInHand(hand).shrink(1)
+        // planta nova esta seca: o bloco nasce com agua=ok, entao ja ajusta (senao o icone da gota so aparece no proximo tick, que nao e agendado sem agua)
+        atualizarVisual(level, onde, level.getBlockState(onde), planta, cfg)
         agendar(level, onde, bloco, planta, cfg)
         return InteractionResult.SUCCESS
     }
