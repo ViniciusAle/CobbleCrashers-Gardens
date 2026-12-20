@@ -115,7 +115,13 @@ val Exemplos.EVENTOS_JSON: String get() = """
   "events": {
     "rain": { "name": "Chuva", "type": "rain", "chance": 0.25, "duration_minutes": 10 },
     "full_moon": { "name": "Lua Cheia", "type": "full_moon", "chance": 0.15, "duration_minutes": 10 },
-    "heat_wave": { "name": "Onda de Calor", "type": "heat_wave", "chance": 0.15, "duration_minutes": 10 }
+    "heat_wave": { "name": "Onda de Calor", "type": "heat_wave", "chance": 0.15, "duration_minutes": 10 },
+    "wind": { "name": "Ventania", "type": "wind", "chance": 0.20, "duration_minutes": 10 },
+    "spring_wind": { "name": "Primaveril", "type": "spring_wind", "chance": 0.10, "duration_minutes": 10 },
+    "autumn_wind": { "name": "Outonal", "type": "autumn_wind", "chance": 0.10, "duration_minutes": 10 },
+    "summer_wind": { "name": "Veraneio", "type": "summer_wind", "chance": 0.10, "duration_minutes": 10 },
+    "winter_wind": { "name": "Invernal", "type": "winter_wind", "chance": 0.10, "duration_minutes": 10 },
+    "star_shower": { "name": "Estelar", "type": "star_shower", "chance": 0.05, "duration_minutes": 10 }
   }
 }
 """.trimStart()
@@ -127,6 +133,12 @@ val Exemplos.MUTACOES_JSON: String get() = """
     "lunar":   { "name": "Lunar",         "price_multiplier": 2.0, "source": "event", "event": "full_moon", "chance": 0.08 },
     "scorched":{ "name": "Aquecida",      "price_multiplier": 1.8, "source": "event", "event": "heat_wave", "chance": 0.08 },
     "giant":   { "name": "Gigantesco",    "price_multiplier": 3.0, "source": "time", "chance": 0.01, "giant": true },
+    "windy":   { "name": "Ventosa",       "price_multiplier": 1.4, "source": "event", "event": "wind",        "chance": 0.10 },
+    "spring":  { "name": "Primaveril",    "price_multiplier": 1.6, "source": "event", "event": "spring_wind", "chance": 0.08 },
+    "autumnal":{ "name": "Outonal",       "price_multiplier": 1.6, "source": "event", "event": "autumn_wind", "chance": 0.08 },
+    "summery": { "name": "Veraneada",     "price_multiplier": 1.8, "source": "event", "event": "summer_wind", "chance": 0.08 },
+    "wintry":  { "name": "Invernal",      "price_multiplier": 1.8, "source": "event", "event": "winter_wind", "chance": 0.08 },
+    "stellar": { "name": "Estelar",       "price_multiplier": 3.0, "source": "event", "event": "star_shower", "chance": 0.03 },
     "golden":  { "name": "Dourado",       "price_multiplier": 2.5, "source": "time", "chance": 0.005, "visual": "golden", "visual_priority": 10 },
     "sturdy":  { "name": "Robusta",       "price_multiplier": 1.5, "source": "proximity", "pattern": "group", "neighbors": 2, "chance": 0.04 },
     "strange": { "name": "Estranha",      "price_multiplier": 2.0, "source": "proximity", "pattern": "mixed", "neighbors": 1, "chance": 0.03, "visual": "strange", "visual_priority": 5 },

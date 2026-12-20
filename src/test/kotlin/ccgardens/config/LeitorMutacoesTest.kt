@@ -12,7 +12,8 @@ class LeitorMutacoesTest {
         val mu = LeitorMutacoes.ler(Exemplos.MUTACOES_JSON, "mutacoes.json", ev.config!!.eventos.map { it.id }.toSet())
         assertEquals(emptyList(), mu.erros)
         assertTrue(mu.mutacoes.any { it.gigante } && mu.mutacoes.any { it.visual == ccgardens.nucleo.VisualMut.DOURADO })
-        assertEquals(setOf("rain", "full_moon", "heat_wave"), ev.config!!.eventos.map { it.id }.toSet())
+        assertEquals(setOf("rain", "full_moon", "heat_wave", "wind", "spring_wind", "autumn_wind", "summer_wind", "winter_wind", "star_shower"), ev.config!!.eventos.map { it.id }.toSet())
+        assertTrue(mu.mutacoes.count { it.fonte == ccgardens.nucleo.FonteMut.EVENTO } == 9, "uma mutacao por evento")
     }
 
     @Test fun osExemplosDosEventosTemChanceEDuracaoDe10Minutos() {
@@ -22,7 +23,7 @@ class LeitorMutacoesTest {
     }
 
     @Test fun mutacaoDeProximidadeLeOPadraoOsVizinhosEONivel() {
-        val r = LeitorMutacoes.ler(Exemplos.MUTACOES_JSON, "m.json", setOf("rain", "full_moon", "heat_wave"))
+        val r = LeitorMutacoes.ler(Exemplos.MUTACOES_JSON, "m.json", setOf("rain", "full_moon", "heat_wave", "wind", "spring_wind", "autumn_wind", "summer_wind", "winter_wind", "star_shower"))
         assertEquals(emptyList(), r.erros)
         val c = r.mutacoes.first { it.id == "crowned" }
         assertEquals(ccgardens.nucleo.PadraoProx.COROA, c.padrao); assertEquals(4, c.vizinhos); assertEquals(3, c.nivelMin)

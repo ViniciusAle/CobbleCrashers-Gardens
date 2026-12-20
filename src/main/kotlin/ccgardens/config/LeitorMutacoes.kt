@@ -7,7 +7,11 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 
-enum class TipoEvento(val json: String) { CHUVA("rain"), LUA_CHEIA("full_moon"), ONDA_DE_CALOR("heat_wave") }
+/** O tipo so escolhe o icone do HUD e a regra (chuva exige ceu aberto); quando o evento acontece e o sorteio de tempo que decide. */
+enum class TipoEvento(val json: String) {
+    CHUVA("rain"), LUA_CHEIA("full_moon"), ONDA_DE_CALOR("heat_wave"),
+    VENTANIA("wind"), VENTO_PRIMAVERA("spring_wind"), VENTO_OUTONO("autumn_wind"), VENTO_VERAO("summer_wind"), VENTO_INVERNO("winter_wind"), CHUVA_DE_ESTRELAS("star_shower"),
+}
 
 /** [chance] e a de comecar a cada checagem; quando comeca dura [duracaoMs]. [tipo] so escolhe o icone e a regra (chuva exige ceu aberto). */
 data class DefEvento(val id: String, val nome: String, val tipo: TipoEvento, val chance: Double, val duracaoMs: Long = 600_000L)
@@ -48,7 +52,7 @@ object LeitorEventos {
             val eo = e.asJsonObject
             val tipoTxt = eo.get("type")?.takeIf { it.isJsonPrimitive }?.asString
             val tipo = TipoEvento.entries.firstOrNull { it.json == tipoTxt }
-            if (tipo == null) { erros += "$arquivo: events.$id.type precisa ser rain, full_moon ou heat_wave (veio $tipoTxt)"; continue }
+            if (tipo == null) { erros += "$arquivo: events.$id.type precisa ser ${TipoEvento.entries.joinToString { it.json }} (veio $tipoTxt)"; continue }
             val nome = eo.get("name")?.takeIf { it.isJsonPrimitive }?.asString ?: id
             val chance = num(eo, "chance", 0.2, 0.0, 1.0, "events.$id.")
             val duracao = num(eo, "duration_minutes", 10.0, 1.0, 1440.0, "events.$id.")
