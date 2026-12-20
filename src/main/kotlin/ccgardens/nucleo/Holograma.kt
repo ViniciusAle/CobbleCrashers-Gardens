@@ -7,7 +7,7 @@ object Holograma {
 
     fun linhas(
         nomeCrop: String, dono: String, estagio: Int, nivelAgua: Int, exigeAgua: Boolean,
-        faltaMs: Long?, mutacoes: List<String>, mulch: String?,
+        faltaMs: Long?, mutacoes: List<String>, mulch: String?, extras: List<String> = emptyList(),
     ): List<String> {
         val out = ArrayList<String>()
         out += nomeCrop
@@ -19,6 +19,7 @@ object Holograma {
         }
         if (mutacoes.isNotEmpty()) out += "Mutações: " + mutacoes.joinToString(", ")
         if (mulch != null) out += "Mulch: $mulch"
+        out += extras
         return out.take(MAX_LINHAS).map { it.take(MAX_CHARS) }
     }
 

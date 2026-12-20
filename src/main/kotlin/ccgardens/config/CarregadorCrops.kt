@@ -11,6 +11,7 @@ data class CropsCarregados(
     val mulches: ConfigMulches = ConfigMulches(ccgardens.nucleo.Mulches.padrao()),
     val index: ConfigIndex = ConfigIndex(25, emptyList()),
     val feira: ccgardens.feira.ConfigFeira = ccgardens.feira.ConfigFeira(600_000, 5, emptyList()),
+    val flores: ccgardens.flores.ConfigFlores = ccgardens.flores.ConfigFlores.VAZIA,
 )
 
 /** Le a config do jardim: `geral.json` e os arquivos json de `crops/`. Cria os exemplos que faltarem (os 10 crops, o geral e os niveis). Config invalido nao e aplicado (o geral cai nos padroes). */
@@ -57,6 +58,10 @@ object CarregadorCrops {
         if (!Files.exists(arqFeira)) Files.writeString(arqFeira, Exemplos.FEIRA_JSON)
         val rf = try { LeitorFeira.ler(Files.readString(arqFeira), "feira.json", crops.keys + Exemplos.PADROES.map { it.id }) } catch (e: Exception) { ResultadoFeira(null, listOf("feira.json: nao consegui ler (${e.message})")) }
         erros += rf.erros
-        return CropsCarregados(crops, rg.geral ?: Geral(), rn.niveis ?: Niveis.padrao(), erros, eventos, rm.mutacoes, rmu.config ?: ConfigMulches(ccgardens.nucleo.Mulches.padrao()), ri.config ?: ConfigIndex(25, emptyList()), rf.config?.let { c -> c.copy(pool = c.pool.filter { it.crop in crops.keys }) } ?: ccgardens.feira.ConfigFeira(600_000, 5, emptyList()))
+        val arqFlores = raiz.resolve("cruzamentos.json")
+        if (!Files.exists(arqFlores)) Files.writeString(arqFlores, Exemplos.FLORES_JSON)
+        val rfl = try { LeitorFlores.ler(Files.readString(arqFlores), "cruzamentos.json", crops.keys) } catch (e: Exception) { ResultadoFlores(null, listOf("cruzamentos.json: nao consegui ler (${e.message})")) }
+        erros += rfl.erros
+        return CropsCarregados(crops, rg.geral ?: Geral(), rn.niveis ?: Niveis.padrao(), erros, eventos, rm.mutacoes, rmu.config ?: ConfigMulches(ccgardens.nucleo.Mulches.padrao()), ri.config ?: ConfigIndex(25, emptyList()), rf.config?.let { c -> c.copy(pool = c.pool.filter { it.crop in crops.keys }) } ?: ccgardens.feira.ConfigFeira(600_000, 5, emptyList()), rfl.config ?: ccgardens.flores.ConfigFlores.VAZIA)
     }
 }

@@ -72,7 +72,11 @@ class GatewayGardens(
     private val mulches: () -> ConfigMulches,
     private val indices: IndexSalvo,
     private val indexCfg: () -> ccgardens.config.ConfigIndex,
+    private val flores: () -> ccgardens.flores.ConfigFlores = { ccgardens.flores.ConfigFlores.VAZIA },
 ) : GardensGateway {
+    /** O polen que cada jogador carrega (id da flor de origem). Vale ate usar, trocar de flor ou sair do jogo. */
+    private val polenNaMao = HashMap<UUID, String>()
+
     /** Impulso temporario das chances de mutacao (comando de admin). */
     val impulso = ccgardens.nucleo.ImpulsoChance()
     /** Eventos ligados por comando de admin. */
@@ -125,11 +129,14 @@ class GatewayGardens(
         val naMao = player.getItemInHand(hand)
         mulchDe(naMao)?.let { return aplicarMulch(player, level, pos, naMao, it) }
         if (naMao.item is net.minecraft.world.item.ShovelItem) return retirarMulch(player, level, pos)
-        if (player.mainHandItem.item !is HoeItem && player.offhandItem.item !is HoeItem) return InteractionResult.PASS
+        val temEnxada = player.mainHandItem.item is HoeItem || player.offhandItem.item is HoeItem
         val be = level.getBlockEntity(pos) as? CropBlockEntity ?: return InteractionResult.PASS
         val planta = PlantaNbt.ler(be.dados) ?: return InteractionResult.PASS
+        val florDef = flores().flores[planta.crop]
+        if (!temEnxada && florDef == null) return InteractionResult.PASS
         val cfg = crops()[planta.crop] ?: return negar(player, "Esta planta está desativada na configuração.")
         if (planta.dono != player.uuid) return negar(player, "Esta planta é de outro jogador.")
+        if (!temEnxada) return polinizar(player, level, pos, be, planta, cfg, florDef!!)
 
         val agora = aplicarMutacoes(level, pos, Avanco.avancar(planta, relogio.agora(), regrasDe(cfg, planta)))
         if (agora != planta) be.dados = PlantaNbt.escrever(agora)
@@ -147,8 +154,14 @@ class GatewayGardens(
         }))
         item.set(DataComponents.ITEM_NAME, Component.literal(nome(cfg.id)))
         item.set(DataComponents.LORE, ItemLore(listaLore(estrelas, mutacoesDaColheita)))
+        val sementeId = florDef?.let { ccgardens.flores.Polinizacao.semente(flores(), cfg.id, agora.polinizadaPor, level.random.nextDouble()) }
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3) // onRemove -> removed(): tira do indice
         player.inventory.add(item)
+        if (sementeId != null) GardensRegistry.SEEDS[sementeId]?.get()?.let { s ->
+            val semente = ItemStack(s)
+            if (!player.inventory.add(semente)) player.drop(semente, false)
+            if (sementeId != cfg.id) player.sendSystemMessage(Component.literal("§d[Flores] §eSemente híbrida: ${nome(sementeId)}!"))
+        }
         if (estrelas == 3) level.sendParticles(ParticleTypes.END_ROD, pos.x + 0.5, pos.y + 0.8, pos.z + 0.5, 14, 0.3, 0.4, 0.3, 0.02)
         val xp = (efeito(agora)?.let { Mulches.xp(cfg.xpColheita, it, mulches().tetoXp) } ?: cfg.xpColheita) * estrelas
         val r = perfis.perfis.adicionarXp(player.uuid, xp, niveis()); perfis.setDirty()
@@ -156,6 +169,59 @@ class GatewayGardens(
         val msg = if (r.nivelDepois > r.nivelAntes) "+$xp XP. Você subiu para o nível ${r.nivelDepois}! Limite: ${niveis().limite(r.nivelDepois)} plantas." else "+$xp XP"
         player.displayClientMessage(Component.literal(msg), true)
         return InteractionResult.SUCCESS
+    }
+
+    /** Mao vazia numa flor: coleta polen (se tiver) ou usa o polen que carrega para polinizar esta flor. */
+    private fun polinizar(player: ServerPlayer, level: ServerLevel, pos: BlockPos, be: CropBlockEntity, planta: Planta, cfg: Crop, def: ccgardens.flores.DefFlor): InteractionResult {
+        val agoraT = relogio.agora()
+        val atual = Avanco.avancar(planta, agoraT, regrasDe(cfg, planta))
+        if (atual != planta) be.dados = PlantaNbt.escrever(atual)
+        if (Avanco.estagio(atual, regrasDe(cfg, atual)) < 2) return negar(player, "A flor ainda não abriu.")
+        val carregado = polenNaMao[player.uuid]
+        val topo = net.minecraft.world.phys.Vec3(pos.x + 0.5, pos.y + 0.9, pos.z + 0.5)
+        if (carregado == null) {
+            if (!ccgardens.flores.Polinizacao.polenPronto(atual, def, agoraT, true)) {
+                val s = (ccgardens.flores.Polinizacao.faltaPolenMs(atual, def, agoraT) + 999) / 1000
+                return negar(player, "Sem pólen agora. Volte em ${s / 60}:${"%02d".format(s % 60)}.")
+            }
+            val nova = ccgardens.flores.Polinizacao.coletar(atual, agoraT)
+            polenNaMao[player.uuid] = atual.crop
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, topo.x, topo.y, topo.z, 8, 0.25, 0.2, 0.25, 0.0)
+            level.playSound(null, pos, SoundEvents.BEEHIVE_EXIT, SoundSource.PLAYERS, 0.6f, 1.4f)
+            if (ccgardens.flores.Polinizacao.murchou(nova, def)) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3)
+                player.displayClientMessage(Component.literal("§ePólen de ${nome(atual.crop)} coletado. A flor murchou (${def.usosMax} coletas)."), true)
+            } else {
+                be.dados = PlantaNbt.escrever(nova)
+                player.displayClientMessage(Component.literal("§ePólen de ${nome(atual.crop)} coletado (${nova.polenUsos}/${def.usosMax}). Use em outra flor."), true)
+            }
+            return InteractionResult.SUCCESS
+        }
+        when (ccgardens.flores.Polinizacao.podePolinizar(flores(), carregado, atual)) {
+            ccgardens.flores.PolinizacaoErro.MESMA_FLOR -> return negar(player, "Esta é a mesma flor do pólen. Procure outra espécie.")
+            ccgardens.flores.PolinizacaoErro.NAO_CRUZA -> return negar(player, "${nome(carregado)} e ${nome(atual.crop)} não se cruzam.")
+            ccgardens.flores.PolinizacaoErro.JA_POLINIZADA -> return negar(player, "Esta flor já foi polinizada.")
+            null -> {}
+        }
+        be.dados = PlantaNbt.escrever(ccgardens.flores.Polinizacao.polinizar(atual, carregado))
+        polenNaMao.remove(player.uuid)
+        level.sendParticles(ParticleTypes.HEART, topo.x, topo.y, topo.z, 5, 0.25, 0.2, 0.25, 0.0)
+        level.playSound(null, pos, SoundEvents.BEEHIVE_ENTER, SoundSource.PLAYERS, 0.6f, 1.2f)
+        val xp = flores().xpCruzamento
+        if (xp > 0) { perfis.perfis.adicionarXp(player.uuid, xp, niveis()); perfis.setDirty() }
+        player.displayClientMessage(Component.literal("§dPolinizada com pólen de ${nome(carregado)}!" + if (xp > 0) " §7(+$xp XP)" else ""), true)
+        return InteractionResult.SUCCESS
+    }
+
+    /** O "!" das flores: particulas em cima de cada flor madura com polen pronto (provisorio ate o `!` do ccclient). */
+    private fun sinalizarPolen(level: ServerLevel, pos: BlockPos) {
+        val cfgF = flores()
+        if (cfgF.flores.isEmpty()) return
+        val p = PlantaNbt.ler((level.getBlockEntity(pos) as? CropBlockEntity)?.dados ?: return) ?: return
+        val def = cfgF.flores[p.crop] ?: return
+        val cfg = crops()[p.crop] ?: return
+        if (Avanco.estagio(p, regrasDe(cfg, p)) < 2 || !ccgardens.flores.Polinizacao.polenPronto(p, def, relogio.agora(), true)) return
+        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.x + 0.5, pos.y + 1.1, pos.z + 0.5, 1, 0.1, 0.1, 0.1, 0.0)
     }
 
     /** Anota a colheita no Index do jogador; mutacao nova na colecao rende XP de descoberta e um aviso. */
@@ -339,7 +405,7 @@ class GatewayGardens(
             val bp = BlockPos.of(p.pos)
             if (!nivel.isLoaded(bp)) continue
             val estado = nivel.getBlockState(bp)
-            if (estado.block is CropBlock) tick(nivel, bp, estado)
+            if (estado.block is CropBlock) { tick(nivel, bp, estado); sinalizarPolen(nivel, bp) }
         }
     }
 
@@ -410,6 +476,18 @@ class GatewayGardens(
     fun enviarEventos(p: ServerPlayer) = ccclient.net.GardenNet.events(p, listaEventos(ativosAntes))
 
     /** O holograma de [pos] para [player]: null se nao e planta, esta longe ou o mundo nao esta carregado. */
+    private fun extrasFlor(p: Planta, estagio: Int): List<String> {
+        val def = flores().flores[p.crop] ?: return emptyList()
+        val out = ArrayList<String>()
+        if (estagio >= 2) {
+            val agoraT = relogio.agora()
+            out += if (ccgardens.flores.Polinizacao.polenPronto(p, def, agoraT, true)) "§ePólen: pronto (!)" else { val s = (ccgardens.flores.Polinizacao.faltaPolenMs(p, def, agoraT) + 999) / 1000; "Pólen em: ${s / 60}:${"%02d".format(s % 60)}" }
+            out += "Coletas: ${p.polenUsos}/${def.usosMax}"
+        }
+        if (p.polinizadaPor != null) out += "§dPolinizada com ${nome(p.polinizadaPor)}"
+        return out
+    }
+
     fun descrever(player: ServerPlayer, pos: BlockPos): List<String>? {
         val level = player.serverLevel()
         if (player.distanceToSqr(pos.x + 0.5, pos.y + 0.5, pos.z + 0.5) > 8.0 * 8.0 || !level.isLoaded(pos)) return null
@@ -426,7 +504,7 @@ class GatewayGardens(
         val defs = mapaMut()
         return ccgardens.nucleo.Holograma.linhas(
             ccgardens.config.Exemplos.nomeDe(planta.crop), donoNome, estagio, nivel, regras.exigeAgua, falta,
-            planta.mutacoes.sorted().map { defs[it]?.nome ?: it }, planta.mulch,
+            planta.mutacoes.sorted().map { defs[it]?.nome ?: it }, planta.mulch, extrasFlor(agora, estagio),
         )
     }
 

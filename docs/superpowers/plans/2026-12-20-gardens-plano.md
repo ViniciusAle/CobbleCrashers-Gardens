@@ -278,3 +278,8 @@
 
 - Feito: Feira com estoque global por periodo (sorteio deterministico por periodo e semente do mundo, renova sozinha no relogio de jardim), cota por jogador, compra com reserva na thread do servidor, cobranca pelo Eco com chave unica por pedido (contador gravado), entrega das sementes, devolucao se a entrega falhar, diario de pedidos para recuperar queda no meio. Config `feira.json` (intervalo, vagas, pool com peso, preco, estoque min/max e cota). Aba Feira com contagem regressiva.
 - Falta: o pool, os pesos, os precos, os estoques e as cotas finais (decisao do dono) e o teste manual 8.4 (2 jogadores disputando o ultimo item e reiniciar no meio do periodo).
+
+### Parte 9: estado (2026-12-20, EXEMPLO a validar com o dono)
+
+- Feito com uma proposta minha (o dono ainda nao entregou lista, tabela nem arte): 7 flores que sao crops (vermelha, amarela, azul; laranja, verde, roxa; arco-iris), polen por mao vazia (intervalo e usos por flor), polinizacao com polen carregado, semente propria ou hibrida (chance 50%) na colheita com enxada, murchar depois de N coletas, XP por cruzar, Index e Feira (so as 3 base). Tabela em `cruzamentos.json`: tudo editavel. Arte procedural provisoria (`tools/gerar_flores.py`); o `!` e feito por particulas do servidor ate a arte do cliente.
+- Falta: a lista, a tabela e a arte reais do dono; o teste manual 9.4 (cruzar ate o arco-iris).

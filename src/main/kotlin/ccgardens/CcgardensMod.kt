@@ -48,6 +48,7 @@ class CcgardensMod {
     @Volatile private var geral: Geral = Geral()
     @Volatile private var niveis: Niveis = Niveis.padrao()
     @Volatile private var mulchConfig = ccgardens.config.ConfigMulches(ccgardens.nucleo.Mulches.padrao())
+    @Volatile private var floresConfig = ccgardens.flores.ConfigFlores.VAZIA
     @Volatile private var feiraConfig = ccgardens.feira.ConfigFeira(600_000, 5, emptyList())
     @Volatile private var indexConfig = ccgardens.config.ConfigIndex(25, emptyList())
     @Volatile private var mutConfig = ccgardens.config.ConfigMutacoes(ccgardens.config.ConfigEventos(60_000, 100, emptyList()), emptyList())
@@ -87,6 +88,7 @@ class CcgardensMod {
         mulchConfig = lidos.mulches
         indexConfig = lidos.index
         feiraConfig = lidos.feira
+        floresConfig = lidos.flores
         LOGGER.info("crops carregados: {}", crops.keys)
 
         val armazem = server.overworld().dataStorage
@@ -102,7 +104,7 @@ class CcgardensMod {
         val historico = armazem.computeIfAbsent(ccgardens.real.HistoricoSalvo.FABRICA, ccgardens.real.HistoricoSalvo.NOME)
         historico.agora = { r.agora() }
         val indices = armazem.computeIfAbsent(ccgardens.real.IndexSalvo.FABRICA, ccgardens.real.IndexSalvo.NOME)
-        val g = GatewayGardens({ crops }, { geral }, { niveis }, perfis, r, indice, { mutConfig }, historico, { mulchConfig }, indices, { indexConfig })
+        val g = GatewayGardens({ crops }, { geral }, { niveis }, perfis, r, indice, { mutConfig }, historico, { mulchConfig }, indices, { indexConfig }, { floresConfig })
         gateway = g
         GardensGateway.current = g
 

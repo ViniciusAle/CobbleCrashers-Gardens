@@ -36,6 +36,14 @@ object Exemplos {
         PadraoCrop("strawberry", "Morango", 3600, 220, 45, false),
         PadraoCrop("blueberry", "Mirtilo", 5400, 340, 60, false),
         PadraoCrop("cranberry", "Oxicoco", 7200, 500, 80, false),
+        // flores: base (vermelha, amarela, azul), geracao 1 (misturas) e a cor final
+        PadraoCrop("red_flower", "Flor vermelha", 600, 40, 12, false),
+        PadraoCrop("yellow_flower", "Flor amarela", 600, 40, 12, false),
+        PadraoCrop("blue_flower", "Flor azul", 600, 40, 12, false),
+        PadraoCrop("orange_flower", "Flor laranja", 900, 110, 25, false),
+        PadraoCrop("green_flower", "Flor verde", 900, 110, 25, false),
+        PadraoCrop("purple_flower", "Flor roxa", 900, 110, 25, false),
+        PadraoCrop("rainbow_flower", "Flor arco-íris", 1800, 400, 60, false),
     )
 
     fun nomeDe(crop: String): String = PADROES.firstOrNull { it.id == crop }?.nome ?: crop

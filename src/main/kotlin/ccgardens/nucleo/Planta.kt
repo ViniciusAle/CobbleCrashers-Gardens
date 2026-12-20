@@ -21,6 +21,11 @@ data class Planta(
     val ultimaRolagem: Long = 0,
     /** Id do mulch aplicado (ex.: "growth"), ou null. */
     val mulch: String? = null,
+    /** Flores: quando (tempo de jardim) o polen foi coletado pela ultima vez (0 = nunca) e quantas vezes ja foi. */
+    val polenUltimo: Long = 0,
+    val polenUsos: Int = 0,
+    /** Flores: id da flor cujo polen esta nesta (so serve para a proxima semente), ou null. */
+    val polinizadaPor: String? = null,
 )
 
 /** O que muda o crescimento de um crop (vem do JSON do crop). */
