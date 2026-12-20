@@ -55,7 +55,7 @@ class TelaJardim(
     private fun nomeLinha(k: ChaveColheita): String {
         val defs = mutacoes().associateBy { it.id }
         val nomes = k.mut.split(",").filter { it.isNotEmpty() }.mapNotNull { defs[it]?.nome }
-        return Exemplos.nomeDe(k.crop) + if (nomes.isEmpty()) "" else " (" + nomes.joinToString(", ") + ")"
+        return (Exemplos.nomeDe(k.crop) + if (nomes.isEmpty()) "" else " (" + nomes.joinToString(", ") + ")").take(ccclient.api.gardens.GardenLimits.NAME)
     }
 
     /** Porcentagem do Index do jogador com a config de hoje. */

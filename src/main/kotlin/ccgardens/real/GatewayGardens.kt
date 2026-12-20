@@ -148,7 +148,6 @@ class GatewayGardens(
 
         val colheita = GardensRegistry.HARVESTS[cfg.id]?.get() ?: return InteractionResult.FAIL
         val item = ItemStack(colheita)
-        if (player.inventory.getSlotWithRemainingSpace(item) < 0 && player.inventory.freeSlot < 0) return negar(player, "Inventário cheio.")
         val nivelAntes = nivelDe(player.uuid)
         val estrelas = Estrelas.sortear(nivelAntes, niveis().estrelas, level.random.nextDouble(), efeito(agora)?.estrelasMult ?: 1.0)
         item.set(DataComponents.CUSTOM_DATA, CustomData.of(CompoundTag().apply {
@@ -159,7 +158,7 @@ class GatewayGardens(
         item.set(DataComponents.LORE, ItemLore(listaLore(estrelas, mutacoesDaColheita)))
         val sementeId = florDef?.let { ccgardens.flores.Polinizacao.semente(flores(), cfg.id, agora.polinizadaPor, level.random.nextDouble()) }
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3) // onRemove -> removed(): tira do indice
-        player.inventory.add(item)
+        if (!player.inventory.add(item)) player.drop(item, false)   // cheio: cai aos pes, nunca some
         if (sementeId != null) GardensRegistry.SEEDS[sementeId]?.get()?.let { s ->
             val semente = ItemStack(s)
             if (!player.inventory.add(semente)) player.drop(semente, false)

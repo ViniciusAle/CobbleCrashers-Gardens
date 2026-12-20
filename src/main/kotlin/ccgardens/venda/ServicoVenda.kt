@@ -89,22 +89,37 @@ class ServicoVenda(
             f.complete(ResultadoVenda(false, MotivoVenda.SEM_ITEM, "Você não tem esses itens.")); return
         }
         tx = gravar(tx, EstadoVenda.REMOVIDOS)
-        eco.depositar(p.jogador, moeda, total, Contexto("ccgardens", "venda ${linhas.size} linha(s)", tx.chave(), Autor.MOD)).whenComplete { r, erro ->
+        val deposito = try { eco.depositar(p.jogador, moeda, total, Contexto("ccgardens", "venda ${linhas.size} linha(s)", tx.chave(), Autor.MOD)) } catch (t: Throwable) {
+            semResposta(tx, t, f); return
+        }
+        deposito.whenComplete { r, erro ->
             executor.execute {
                 try {
-                    if (erro == null && pago(r)) {
+                    if (erro != null) semResposta(tx, erro, f)
+                    else if (pago(r)) {
                         tx = gravar(tx, EstadoVenda.PAGA)
                         f.complete(ResultadoVenda(true, MotivoVenda.OK, "Venda feita por $total.", total))
                     } else {
                         val det = erro?.message ?: (r as? Resultado.Erro)?.detalhe ?: "erro"
                         tx = gravar(tx, EstadoVenda.DEVOLVENDO, det)
-                        colheita.devolver(p.jogador, linhas)
-                        tx = gravar(tx, EstadoVenda.DEVOLVIDA, det)
-                        f.complete(ResultadoVenda(false, MotivoVenda.PAGAMENTO_RECUSADO, "Pagamento recusado ($det); seus itens foram devolvidos."))
+                        if (colheita.devolver(p.jogador, linhas)) {
+                            tx = gravar(tx, EstadoVenda.DEVOLVIDA, det)
+                            f.complete(ResultadoVenda(false, MotivoVenda.PAGAMENTO_RECUSADO, "Pagamento recusado ($det); seus itens foram devolvidos."))
+                        } else {
+                            tx = gravar(tx, EstadoVenda.PENDENTE_REVISAO, "pagamento recusado e o jogador saiu antes da devolucao")
+                            avisarAdmin("ccgardens: venda ${tx.id} PENDENTE_REVISAO (${tx.nome} saiu antes de receber os itens de volta)")
+                            f.complete(ResultadoVenda(false, MotivoVenda.PAGAMENTO_RECUSADO, "Pagamento recusado ($det); um admin vai devolver seus itens."))
+                        }
                     }
                 } catch (t: Throwable) { f.completeExceptionally(t) }
             }
         }
+    }
+
+    /** O Eco falhou sem dizer se pagou: a venda fica em REMOVIDOS e a recuperacao paga de novo com a MESMA chave. Os itens NAO voltam. */
+    private fun semResposta(tx: TxVenda, e: Throwable, f: CompletableFuture<ResultadoVenda>) {
+        avisarAdmin("ccgardens: venda ${tx.id} sem resposta do Eco (${e.message}); sera reconciliada na proxima partida")
+        f.complete(ResultadoVenda(false, MotivoVenda.PAGAMENTO_RECUSADO, "Não deu para confirmar o pagamento agora. Um admin foi avisado; nada se perde."))
     }
 
     /** Ok, ou chave repetida (o deposito ja tinha entrado antes). */

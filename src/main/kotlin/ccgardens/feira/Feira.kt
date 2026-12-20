@@ -31,7 +31,8 @@ object SorteioFeira {
     }
 }
 
-enum class EstadoPedido { RESERVADO, COBRADO }
+/** REVISAO: cobrado, nao entregue e o estorno falhou; so um admin resolve (nada automatico). */
+enum class EstadoPedido { RESERVADO, COBRADO, REVISAO }
 
 /** Uma compra em andamento. Fica no estado gravado ate o item chegar (ou a reserva voltar), para a recuperacao depois de uma queda. */
 data class PedidoFeira(val chave: String, val jogador: UUID, val crop: String, val qtd: Int, val total: Long, val periodo: Long, val estado: EstadoPedido)

@@ -152,5 +152,45 @@ class ServicoFeiraTest {
         assertTrue(estado.pedidos.isEmpty()); assertEquals(1, inv.itens[ana])
     }
 
+    private class EcoQueFalha(private val real: Economia, var falhaFuturo: Boolean = false, var falhaDireta: Boolean = false) : Economia by real {
+        override fun retirar(jogador: UUID, moeda: String, valor: Long, ctx: Contexto): CompletableFuture<Resultado> {
+            if (falhaDireta) throw IllegalStateException("queda")
+            if (falhaFuturo) return CompletableFuture.failedFuture(IllegalStateException("timeout"))
+            return real.retirar(jogador, moeda, valor, ctx)
+        }
+    }
+
+    @Test fun excecaoDoEcoNaoSoltaAReservaFicaRESERVADAParaRecuperar() {
+        dar(ana, 100)
+        val e = EcoQueFalha(eco, falhaFuturo = true)
+        val r = servico(e).comprar(ana, "wheat", 1).get()
+        assertFalse(r.ok); assertEquals(1, estado.pedidos.size, "pedido continua"); assertEquals(EstadoPedido.RESERVADO, estado.pedidos.values.first().estado)
+        assertEquals(1, estado.vendido("wheat"), "estoque continua preso"); assertEquals(1, avisos.size)
+        // o Eco volta: a recuperacao cobra uma vez (mesma chave) e entrega
+        servico().recuperar()
+        assertEquals(90L, eco.saldo(ana, "coins")); assertEquals(1, inv.itens[ana]); assertTrue(estado.pedidos.isEmpty())
+    }
+
+    @Test fun excecaoDiretaDoEcoTambemFicaRESERVADA() {
+        dar(ana, 100)
+        val r = servico(EcoQueFalha(eco, falhaDireta = true)).comprar(ana, "wheat", 1).get()
+        assertFalse(r.ok); assertEquals(1, estado.pedidos.size)
+    }
+
+    @Test fun recuperacaoSemRespostaDoEcoNaoSoltaNada() {
+        dar(ana, 100)
+        servico(EcoQueFalha(eco, falhaFuturo = true)).comprar(ana, "wheat", 1)
+        servico(EcoQueFalha(eco, falhaFuturo = true)).recuperar()
+        assertEquals(1, estado.pedidos.size); assertEquals(1, estado.vendido("wheat"))
+    }
+
+    @Test fun mudancaDeConfigRefazAVitrineNoMesmoPeriodo() {
+        var c = cfg
+        val s = ServicoFeira(eco, "coins", { c }, { 1L }, { agora }, estado, inv, { gravacoes++ }, { avisos += it }, Executor { it.run() })
+        assertEquals(10L, s.vitrine().second.first().preco)
+        c = cfg.copy(pool = listOf(ItemFeira("wheat", 1, 99, 3, 3, 2)))
+        assertEquals(99L, s.vitrine().second.first().preco, "preco novo sem esperar o proximo periodo")
+    }
+
     private fun assertNullOuZero(v: Int?) = assertTrue(v == null || v == 0)
 }

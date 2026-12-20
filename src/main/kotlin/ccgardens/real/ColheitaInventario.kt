@@ -50,8 +50,8 @@ class ColheitaInventario(private val servidor: () -> MinecraftServer?, private v
         return true
     }
 
-    override fun devolver(jogador: UUID, linhas: List<ItemVenda>) {
-        val p = jogador(jogador) ?: return
+    override fun devolver(jogador: UUID, linhas: List<ItemVenda>): Boolean {
+        val p = jogador(jogador) ?: return false
         for (l in linhas) {
             val item = GardensRegistry.HARVESTS[l.crop]?.get() ?: continue
             var falta = l.qtd
@@ -67,5 +67,6 @@ class ColheitaInventario(private val servidor: () -> MinecraftServer?, private v
                 if (!p.inventory.add(s)) p.drop(s, false)
             }
         }
+        return true
     }
 }

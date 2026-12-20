@@ -64,7 +64,7 @@ class CcgardensMod {
     init {
         NeoForge.EVENT_BUS.addListener<ServerStartingEvent> { iniciar(it.server) }
         NeoForge.EVENT_BUS.addListener<ServerStoppingEvent> { batida() }
-        NeoForge.EVENT_BUS.addListener<ServerStoppedEvent> { relogio = null; relogioSalvo = null; gateway = null; tela = null; venda = null; feiraServico = null; servidor = null; GardensGateway.current = object : GardensGateway {}; GardenScreenGateway.current = object : GardenScreenGateway {} }
+        NeoForge.EVENT_BUS.addListener<ServerStoppedEvent> { relogio = null; relogioSalvo = null; gateway = null; tela = null; venda = null; feiraServico = null; servidor = null; indiceServico = null; GardensGateway.current = object : GardensGateway {}; GardenScreenGateway.current = object : GardenScreenGateway {} }
         NeoForge.EVENT_BUS.addListener<ServerTickEvent.Post> { if (it.server.tickCount % 1200 == 0) batida(); if (it.server.tickCount % 20 == 0) gateway?.varrer(it.server) }
         NeoForge.EVENT_BUS.addListener<RegisterCommandsEvent> { ComandoJardinagem({ gateway }, { p -> tela?.abrir(p) != null }, { configViva.validar() }, { configViva.recarregar() }).registrar(it.dispatcher) }
         NeoForge.EVENT_BUS.addListener<BlockEvent.BreakEvent> { quebrar(it) }
@@ -125,10 +125,10 @@ class CcgardensMod {
         }, { server.execute(it) })
         sv.recuperar().forEach { LOGGER.warn("recuperacao de venda: {}", it) }
         venda = sv
-        val si = ccgardens.indice.ServicoIndice(eco, geral.moedaVenda, { indexConfig.marcos }, indices.estado, { j -> tela?.percentualIndex(j) ?: 0 }, { j, marco -> entregarIndex(server, j, marco) }, { indices.setDirty() }, { server.execute(it) })
+        val si = ccgardens.indice.ServicoIndice(eco, geral.moedaVenda, { indexConfig.marcos }, indices.estado, { j -> tela?.percentualIndex(j) ?: 0 }, { j, marco -> entregarIndex(server, j, marco) }, { indices.setDirty(); armazem.save() }, { server.execute(it) })
         indiceServico = si
         val feiraSalva = armazem.computeIfAbsent(ccgardens.real.FeiraSalva.FABRICA, ccgardens.real.FeiraSalva.NOME)
-        val fs = ccgardens.feira.ServicoFeira(eco, geral.moedaVenda, { feiraConfig }, { server.overworld().seed }, r::agora, feiraSalva.estado, ccgardens.real.EntregaSementes { servidor }, { feiraSalva.setDirty() }, { m ->
+        val fs = ccgardens.feira.ServicoFeira(eco, geral.moedaVenda, { feiraConfig }, { server.overworld().seed }, r::agora, feiraSalva.estado, ccgardens.real.EntregaSementes { servidor }, { feiraSalva.setDirty(); armazem.save() }, { m ->
             LOGGER.error(m); servidor?.playerList?.players?.filter { it.hasPermissions(2) }?.forEach { it.sendSystemMessage(Component.literal(m)) }
         }, { server.execute(it) })
         fs.recuperar().forEach { LOGGER.warn("recuperacao da feira: {}", it) }

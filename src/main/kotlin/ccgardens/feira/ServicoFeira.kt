@@ -35,15 +35,15 @@ class ServicoFeira(
     private val avisarAdmin: (String) -> Unit,
     private val executor: Executor,
 ) {
-    private var ofertasDoPeriodo: Pair<Long, List<OfertaFeira>>? = null
+    private var ofertasDoPeriodo: Triple<Long, ConfigFeira, List<OfertaFeira>>? = null
 
     /** O periodo de agora e as ofertas dele (renova o estado se o periodo mudou). */
     fun vitrine(): Pair<Long, List<OfertaFeira>> {
         val cfg = config()
         val p = SorteioFeira.periodo(relogio(), cfg.intervaloMs)
         if (estado.sincronizar(p)) gravou()
-        ofertasDoPeriodo?.takeIf { it.first == p }?.let { return it }
-        return (p to SorteioFeira.ofertas(p, semente(), cfg)).also { ofertasDoPeriodo = it }
+        ofertasDoPeriodo?.takeIf { it.first == p && it.second == cfg }?.let { return p to it.third }
+        return (p to SorteioFeira.ofertas(p, semente(), cfg)).also { ofertasDoPeriodo = Triple(p, cfg, it.second) }
     }
 
     /** Ms ate a proxima renovacao. */
@@ -74,18 +74,25 @@ class ServicoFeira(
         fun soltar(p: PedidoFeira) { if (p.periodo == estado.periodo) estado.devolver(p.jogador, p.crop, p.qtd); estado.pedidos.remove(p.chave); gravou() }
 
         val cobranca = try { eco.retirar(jogador, moeda, total, Contexto("ccgardens", "feira $qtd x $crop", chave, Autor.MOD)) }
-        catch (e: Throwable) { soltar(pedido); throw e }
+        catch (e: Throwable) { indeterminado(pedido, e, f); return f }
         cobranca.whenComplete { r, erro ->
             executor.execute {
-                if (erro == null && pago(r)) finalizar(pedido, f)
+                if (erro != null) indeterminado(pedido, erro, f)
+                else if (pago(r)) finalizar(pedido, f)
                 else {
                     soltar(pedido)
                     val semFundos = r is Resultado.Erro && r.tipo == TipoErro.SEM_FUNDOS
-                    f.complete(ResultadoCompra(false, if (semFundos) "Saldo insuficiente." else "Pagamento recusado (${erro?.message ?: (r as? Resultado.Erro)?.detalhe ?: "erro"})."))
+                    f.complete(ResultadoCompra(false, if (semFundos) "Saldo insuficiente." else "Pagamento recusado (${(r as? Resultado.Erro)?.detalhe ?: "erro"})."))
                 }
             }
         }
         return f
+    }
+
+    /** O Eco falhou sem dizer se cobrou: o pedido fica RESERVADO (estoque e cota presos) e a recuperacao reconcilia com a MESMA chave. Nunca solta. */
+    private fun indeterminado(p: PedidoFeira, e: Throwable, f: CompletableFuture<ResultadoCompra>) {
+        avisarAdmin("ccgardens: compra ${p.chave} sem resposta do Eco (${e.message}); sera reconciliada na proxima partida")
+        f.complete(ResultadoCompra(false, "Não deu para confirmar o pagamento agora. Se foi cobrado, a compra é conferida pelo servidor; avise um admin."))
     }
 
     /** Ja cobrado: entrega. Se nao deu (o inventario mudou), devolve o dinheiro e a reserva. */
@@ -105,7 +112,8 @@ class ServicoFeira(
                     estado.pedidos.remove(p.chave); gravou()
                     f.complete(ResultadoCompra(false, "Não deu para entregar (inventário cheio?). O valor foi devolvido."))
                 } else {
-                    avisarAdmin("ccgardens: compra ${p.chave} cobrada e NAO entregue, devolucao recusada; confira a economia")
+                    estado.pedidos[p.chave] = p.copy(estado = EstadoPedido.REVISAO); gravou()
+                    avisarAdmin("ccgardens: compra ${p.chave} cobrada e NAO entregue, devolucao recusada; confira a economia (pedido em REVISAO)")
                     f.complete(ResultadoCompra(false, "Erro na entrega; um admin foi avisado."))
                 }
             }
@@ -117,10 +125,13 @@ class ServicoFeira(
         val rel = ArrayList<String>()
         for (p in estado.pedidos.values.toList()) {
             if (p.estado == EstadoPedido.RESERVADO) {
-                val r = try { eco.retirar(p.jogador, moeda, p.total, Contexto("ccgardens", "feira recuperacao", p.chave, Autor.MOD)).get(10, TimeUnit.SECONDS) } catch (e: Exception) { Resultado.Erro(TipoErro.VALOR_INVALIDO, e.message ?: "erro") }
+                val r = try { eco.retirar(p.jogador, moeda, p.total, Contexto("ccgardens", "feira recuperacao", p.chave, Autor.MOD)).get(10, TimeUnit.SECONDS) } catch (e: Exception) {
+                    rel += "feira ${p.chave}: sem resposta do Eco, continua RESERVADO"; continue
+                }
                 if (pago(r)) { finalizar(p, null); rel += "feira ${p.chave}: RESERVADO -> cobrado" }
                 else { if (p.periodo == estado.periodo) estado.devolver(p.jogador, p.crop, p.qtd); estado.pedidos.remove(p.chave); gravou(); rel += "feira ${p.chave}: RESERVADO -> solto" }
-            } else { finalizar(p, null); rel += "feira ${p.chave}: COBRADO -> entrega" }
+            } else if (p.estado == EstadoPedido.COBRADO) { finalizar(p, null); rel += "feira ${p.chave}: COBRADO -> entrega" }
+            else rel += "feira ${p.chave}: em REVISAO (admin)"
         }
         return rel
     }

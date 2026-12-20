@@ -26,7 +26,7 @@ class ColheitaFalsa : PortaColheita {
         linhas.forEach { itens.merge(jogador to it.chave(), -it.qtd.toLong(), Long::plus) }
         return true
     }
-    override fun devolver(jogador: UUID, linhas: List<ItemVenda>) { linhas.forEach { dar(jogador, it.crop, it.estrelas, it.qtd.toLong(), it.mut) } }
+    override fun devolver(jogador: UUID, linhas: List<ItemVenda>): Boolean { linhas.forEach { dar(jogador, it.crop, it.estrelas, it.qtd.toLong(), it.mut) }; return true }
 }
 
 class DiarioMemoria : DiarioVenda {

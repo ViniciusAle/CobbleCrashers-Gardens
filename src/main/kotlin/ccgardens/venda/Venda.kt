@@ -29,8 +29,8 @@ data class ResultadoVenda(
 interface PortaColheita {
     fun contar(jogador: UUID, chave: ChaveColheita): Long
     fun remover(jogador: UUID, linhas: List<ItemVenda>): Boolean
-    /** Devolve; o que nao couber cai aos pes do jogador. */
-    fun devolver(jogador: UUID, linhas: List<ItemVenda>)
+    /** Devolve; o que nao couber cai aos pes do jogador. False se o jogador nao esta online (nada foi devolvido). */
+    fun devolver(jogador: UUID, linhas: List<ItemVenda>): Boolean
 }
 
 enum class EstadoVenda(val final: Boolean) {
