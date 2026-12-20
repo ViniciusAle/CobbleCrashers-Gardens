@@ -283,3 +283,8 @@
 
 - Feito com uma proposta minha (o dono ainda nao entregou lista, tabela nem arte): 7 flores que sao crops (vermelha, amarela, azul; laranja, verde, roxa; arco-iris), polen por mao vazia (intervalo e usos por flor), polinizacao com polen carregado, semente propria ou hibrida (chance 50%) na colheita com enxada, murchar depois de N coletas, XP por cruzar, Index e Feira (so as 3 base). Tabela em `cruzamentos.json`: tudo editavel. Arte procedural provisoria (`tools/gerar_flores.py`); o `!` e feito por particulas do servidor ate a arte do cliente.
 - Falta: a lista, a tabela e a arte reais do dono; o teste manual 9.4 (cruzar ate o arco-iris).
+
+### Parte 10: estado (2026-12-20)
+
+- Feito: `/jardinagem validar`, `recarregar` (so aplica sem erros; a ultima config valida continua) e `desempenho` (custo da varredura); teste de carga da matematica (2.000 plantas) e do teto de 7 dias; tabela de coins por hora em `docs/tabela-de-precos.md`; `docs/admin.md` e `docs/teste-manual.md`.
+- Falta (dono): revisar precos e tempos (10.3), a arte final no lugar da provisoria (10.4), medir a varredura com muitas plantas no servidor real (`/jardinagem desempenho`), revisao de codigo da branch (10.6) e decidir sobre merge e push das partes 2 a 10. `graphify update .` ainda nao foi rodado.

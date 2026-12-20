@@ -66,7 +66,7 @@ class CcgardensMod {
         NeoForge.EVENT_BUS.addListener<ServerStoppingEvent> { batida() }
         NeoForge.EVENT_BUS.addListener<ServerStoppedEvent> { relogio = null; relogioSalvo = null; gateway = null; tela = null; venda = null; feiraServico = null; servidor = null; GardensGateway.current = object : GardensGateway {}; GardenScreenGateway.current = object : GardenScreenGateway {} }
         NeoForge.EVENT_BUS.addListener<ServerTickEvent.Post> { if (it.server.tickCount % 1200 == 0) batida(); if (it.server.tickCount % 20 == 0) gateway?.varrer(it.server) }
-        NeoForge.EVENT_BUS.addListener<RegisterCommandsEvent> { ComandoJardinagem({ gateway }, { p -> tela?.abrir(p) != null }).registrar(it.dispatcher) }
+        NeoForge.EVENT_BUS.addListener<RegisterCommandsEvent> { ComandoJardinagem({ gateway }, { p -> tela?.abrir(p) != null }, { configViva.validar() }, { configViva.recarregar() }).registrar(it.dispatcher) }
         NeoForge.EVENT_BUS.addListener<BlockEvent.BreakEvent> { quebrar(it) }
         NeoForge.EVENT_BUS.addListener<PlayerEvent.PlayerLoggedInEvent> { e ->
             val p = e.entity as? ServerPlayer ?: return@addListener
@@ -77,10 +77,7 @@ class CcgardensMod {
         LOGGER.info("ccgardens carregado")
     }
 
-    private fun iniciar(server: MinecraftServer) {
-        val raiz = FMLPaths.CONFIGDIR.get().resolve("jardinagem")
-        val lidos = CarregadorCrops.carregar(raiz)
-        lidos.erros.forEach { LOGGER.error("config invalida: {}", it) }
+    private fun aplicarConfig(lidos: ccgardens.config.CropsCarregados) {
         crops = lidos.crops
         geral = lidos.geral
         niveis = lidos.niveis
@@ -89,6 +86,16 @@ class CcgardensMod {
         indexConfig = lidos.index
         feiraConfig = lidos.feira
         floresConfig = lidos.flores
+    }
+
+    /** `/jardinagem validar` e `recarregar`: a moeda de venda e a pasta de config so mudam reiniciando o servidor. */
+    private val configViva = ccgardens.config.ConfigViva({ CarregadorCrops.carregar(FMLPaths.CONFIGDIR.get().resolve("jardinagem")) }, { aplicarConfig(it); LOGGER.info("config recarregada: {}", it.crops.keys) })
+
+    private fun iniciar(server: MinecraftServer) {
+        val raiz = FMLPaths.CONFIGDIR.get().resolve("jardinagem")
+        val lidos = CarregadorCrops.carregar(raiz)
+        lidos.erros.forEach { LOGGER.error("config invalida: {}", it) }
+        aplicarConfig(lidos)
         LOGGER.info("crops carregados: {}", crops.keys)
 
         val armazem = server.overworld().dataStorage

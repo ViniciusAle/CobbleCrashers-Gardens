@@ -389,13 +389,25 @@ class GatewayGardens(
             historico.historico.podar(relogio.agora() - 7L * 24 * 3600 * 1000)
             historico.setDirty()
         }
+        val t0 = System.nanoTime(); var total = 0
         for ((_, p) in indice.indice.entradas()) {
             val nivel = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, net.minecraft.resources.ResourceLocation.parse(p.dimensao))) ?: continue
             val bp = BlockPos.of(p.pos)
             if (!nivel.isLoaded(bp)) continue
             val estado = nivel.getBlockState(bp)
-            if (estado.block is CropBlock) tick(nivel, bp, estado)
+            if (estado.block is CropBlock) { tick(nivel, bp, estado); total++ }
         }
+        registrarVarredura(System.nanoTime() - t0, total)
+    }
+
+    private var ultimaNs = 0L; private var maxNs = 0L; private var ultimoTotal = 0; private var somaNs = 0L; private var varreduras = 0L
+    private fun registrarVarredura(ns: Long, total: Int) { ultimaNs = ns; ultimoTotal = total; if (ns > maxNs) maxNs = ns; somaNs += ns; varreduras++ }
+
+    /** Custo da varredura de cada segundo (so conta as plantas em chunk carregado). Passar de ~10 ms de media aos 2.000 plantas ja pesa no tick. */
+    fun desempenhoTexto(): String {
+        if (varreduras == 0L) return "Ainda nao houve varredura."
+        fun ms(ns: Long) = "%.2f".format(ns / 1_000_000.0)
+        return "Varredura: ${ultimoTotal} plantas ativas, ultima ${ms(ultimaNs)} ms, media ${ms(somaNs / varreduras)} ms, maxima ${ms(maxNs)} ms (${varreduras} varreduras)."
     }
 
     override fun removed(level: ServerLevel, pos: BlockPos) {

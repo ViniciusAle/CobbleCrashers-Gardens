@@ -11,8 +11,13 @@ import net.minecraft.commands.Commands
 import net.minecraft.commands.arguments.EntityArgument
 import net.minecraft.network.chat.Component
 
-/** `/jardinagem` (abre a tela de perfil e venda), `/jardinagem perfil` (todos) e, para admins (nivel 2), `recontar <jogador>`, `xp dar <jogador> <quantidade>` , `mutacoes chance <multiplicador> [minutos] | status | resetar` , `evento forcar <id> [minutos] | parar <id|todos> | status` e `index descobrir|resetar <jogador>` (para testar). */
-class ComandoJardinagem(private val gateway: () -> GatewayGardens?, private val abrir: (net.minecraft.server.level.ServerPlayer) -> Boolean = { false }) {
+/** `/jardinagem` (abre a tela de perfil e venda), `/jardinagem perfil` (todos) e, para admins (nivel 2), `recontar <jogador>`, `xp dar <jogador> <quantidade>` , `mutacoes chance <multiplicador> [minutos] | status | resetar` , `evento forcar <id> [minutos] | parar <id|todos> | status` e `index descobrir|resetar <jogador>` (para testar), `validar` (confere os JSON sem aplicar), `recarregar` (aplica se nao houver erro) e `desempenho` (custo da varredura). */
+class ComandoJardinagem(
+    private val gateway: () -> GatewayGardens?,
+    private val abrir: (net.minecraft.server.level.ServerPlayer) -> Boolean = { false },
+    private val validar: () -> List<String> = { emptyList() },
+    private val recarregar: () -> List<String> = { emptyList() },
+) {
     fun registrar(d: CommandDispatcher<CommandSourceStack>) {
         d.register(
             Commands.literal("jardinagem")
@@ -24,6 +29,15 @@ class ComandoJardinagem(private val gateway: () -> GatewayGardens?, private val 
                     val g = gateway() ?: return@executes semJardim(ctx.source)
                     g.perfilTexto(ctx.source.playerOrException.uuid).forEach { l -> ctx.source.sendSuccess({ Component.literal(l) }, false) }
                     1
+                })
+                .then(Commands.literal("validar").requires { it.hasPermission(2) }.executes { ctx -> relatorio(ctx.source, validar(), "Config válida: nenhum erro.") })
+                .then(Commands.literal("recarregar").requires { it.hasPermission(2) }.executes { ctx ->
+                    val erros = recarregar()
+                    relatorio(ctx.source, erros, "Config recarregada.", "Nada foi aplicado; a config anterior continua valendo.")
+                })
+                .then(Commands.literal("desempenho").requires { it.hasPermission(2) }.executes { ctx ->
+                    val g = gateway() ?: return@executes semJardim(ctx.source)
+                    ctx.source.sendSuccess({ Component.literal(g.desempenhoTexto()) }, false); 1
                 })
                 .then(Commands.literal("recontar").requires { it.hasPermission(2) }
                     .then(Commands.argument("jogador", EntityArgument.player()).executes { ctx ->
@@ -99,6 +113,15 @@ class ComandoJardinagem(private val gateway: () -> GatewayGardens?, private val 
         g.impulsoDefinir(mult, minutos)
         src.sendSuccess({ Component.literal(g.impulsoTexto()) }, true)
         return 1
+    }
+
+    private fun relatorio(src: CommandSourceStack, erros: List<String>, ok: String, extra: String? = null): Int {
+        if (erros.isEmpty()) { src.sendSuccess({ Component.literal("§a$ok") }, true); return 1 }
+        src.sendFailure(Component.literal("${erros.size} erro(s) na config:"))
+        erros.take(20).forEach { src.sendFailure(Component.literal("§c- $it")) }
+        if (erros.size > 20) src.sendFailure(Component.literal("... e mais ${erros.size - 20} (veja o log do servidor)"))
+        if (extra != null) src.sendFailure(Component.literal(extra))
+        return 0
     }
 
     private fun forcarEvento(src: CommandSourceStack, g: GatewayGardens?, id: String, minutos: Int?): Int {
