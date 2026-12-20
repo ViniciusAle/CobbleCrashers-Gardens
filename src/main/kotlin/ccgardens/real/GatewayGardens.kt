@@ -67,6 +67,9 @@ class GatewayGardens(
     private val historico: HistoricoSalvo,
     private val mulches: () -> ConfigMulches,
 ) : GardensGateway {
+    /** Impulso temporario das chances de mutacao (comando de admin). */
+    val impulso = ccgardens.nucleo.ImpulsoChance()
+
 
     override fun plant(player: ServerPlayer, level: ServerLevel, clicked: BlockPos, face: Direction, hand: InteractionHand, crop: String): InteractionResult {
         if (player is FakePlayer) return InteractionResult.FAIL
@@ -153,7 +156,7 @@ class GatewayGardens(
         when {
             m.fonte == FonteMut.EVENTO && level.dimension() != net.minecraft.world.level.Level.OVERWORLD -> 0.0
             tipo == TipoEvento.CHUVA && !level.canSeeSky(pos.above()) -> 0.0
-            else -> (1.0 + (if (p.bonusAjuda) geral().ajudaBonusPercent / 100.0 else 0.0)) * Mulches.fatorMutacao(efeitoSorteado(p, level), m)
+            else -> impulso.fator(relogio.agora()) * (1.0 + (if (p.bonusAjuda) geral().ajudaBonusPercent / 100.0 else 0.0)) * Mulches.fatorMutacao(efeitoSorteado(p, level), m)
         }
     }
 
@@ -331,6 +334,16 @@ class GatewayGardens(
         val n = niveis()
         val s = n.situacao(perfis.perfis.xp(jogador))
         return ResumoJardim(s.nivel, s.xpNoNivel, s.xpParaProximo ?: 0L, indice.indice.contar(jogador), n.limite(s.nivel))
+    }
+
+    fun impulsoDefinir(mult: Double, minutos: Int?) = impulso.definir(mult, minutos?.let { it * 60_000L }, relogio.agora())
+
+    fun impulsoTexto(): String {
+        val agora = relogio.agora()
+        if (!impulso.ativo(agora)) return "Chance das mutações: normal (x1)."
+        val f = impulso.fator(agora)
+        val resta = impulso.restanteMs(agora)
+        return "Chance das mutações multiplicada por ${"%.1f".format(f)}" + (resta?.let { " por mais ${it / 60_000} min ${(it / 1000) % 60} s." } ?: " até ser resetada (/jardinagem mutacoes chance resetar).")
     }
 
     /** As linhas do `/jardinagem perfil`. */
