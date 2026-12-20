@@ -9,10 +9,10 @@ import com.google.gson.JsonParser
 
 enum class TipoEvento(val json: String) { CHUVA("rain"), LUA_CHEIA("full_moon"), ONDA_DE_CALOR("heat_wave") }
 
-/** [chancePorDia] so vale para a onda de calor (sorteada por dia de jogo). */
-data class DefEvento(val id: String, val nome: String, val tipo: TipoEvento, val chancePorDia: Double)
+/** [chance] e a de comecar a cada checagem; quando comeca dura [duracaoMs]. [tipo] so escolhe o icone e a regra (chuva exige ceu aberto). */
+data class DefEvento(val id: String, val nome: String, val tipo: TipoEvento, val chance: Double, val duracaoMs: Long = 600_000L)
 
-data class ConfigEventos(val intervaloMs: Long, val maxRolagens: Int, val eventos: List<DefEvento>)
+data class ConfigEventos(val intervaloMs: Long, val maxRolagens: Int, val eventos: List<DefEvento>, val checagemMs: Long = 600_000L)
 data class ResultadoEventos(val config: ConfigEventos?, val erros: List<String>)
 data class ResultadoMutacoes(val mutacoes: List<DefMutacao>, val erros: List<String>)
 
@@ -38,6 +38,7 @@ object LeitorEventos {
         }
         val intervalo = num(o, "tick_interval_seconds", 60.0, 1.0, 86_400.0, "")
         val maxRol = num(o, "max_rolls_per_update", 100.0, 1.0, 10_000.0, "").toInt()
+        val checagem = num(o, "event_check_minutes", 10.0, 1.0, 1440.0, "")
         val lista = mutableListOf<DefEvento>()
         val evs = o.get("events")
         if (evs == null || !evs.isJsonObject) erros += "$arquivo: falta o objeto events"
@@ -49,10 +50,11 @@ object LeitorEventos {
             val tipo = TipoEvento.entries.firstOrNull { it.json == tipoTxt }
             if (tipo == null) { erros += "$arquivo: events.$id.type precisa ser rain, full_moon ou heat_wave (veio $tipoTxt)"; continue }
             val nome = eo.get("name")?.takeIf { it.isJsonPrimitive }?.asString ?: id
-            val chance = num(eo, "chance_per_day", 0.15, 0.0, 1.0, "events.$id.")
-            lista += DefEvento(id, nome, tipo, chance)
+            val chance = num(eo, "chance", 0.2, 0.0, 1.0, "events.$id.")
+            val duracao = num(eo, "duration_minutes", 10.0, 1.0, 1440.0, "events.$id.")
+            lista += DefEvento(id, nome, tipo, chance, (duracao * 60_000).toLong())
         }
-        return if (erros.isEmpty()) ResultadoEventos(ConfigEventos((intervalo * 1000).toLong(), maxRol, lista), emptyList()) else ResultadoEventos(null, erros)
+        return if (erros.isEmpty()) ResultadoEventos(ConfigEventos((intervalo * 1000).toLong(), maxRol, lista, (checagem * 60_000).toLong()), emptyList()) else ResultadoEventos(null, erros)
     }
 }
 

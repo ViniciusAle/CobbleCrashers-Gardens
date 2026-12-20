@@ -15,8 +15,14 @@ class LeitorMutacoesTest {
         assertEquals(setOf("rain", "full_moon", "heat_wave"), ev.config!!.eventos.map { it.id }.toSet())
     }
 
+    @Test fun osExemplosDosEventosTemChanceEDuracaoDe10Minutos() {
+        val c = LeitorEventos.ler(Exemplos.EVENTOS_JSON, "eventos.json").config!!
+        assertEquals(10 * 60_000L, c.checagemMs)
+        assertTrue(c.eventos.all { it.duracaoMs == 10 * 60_000L && it.chance > 0 })
+    }
+
     @Test fun eventoComTipoOuChanceInvalidosDaErro() {
-        val r = LeitorEventos.ler("""{"tick_interval_seconds": 0, "events": {"x": {"type": "tornado"}, "y": {"type": "heat_wave", "chance_per_day": 2}}}""", "e.json")
+        val r = LeitorEventos.ler("""{"tick_interval_seconds": 0, "events": {"x": {"type": "tornado"}, "y": {"type": "heat_wave", "chance": 2}}}""", "e.json")
         assertNull(r.config)
         assertTrue(r.erros.size == 3, r.erros.toString())
     }

@@ -111,10 +111,11 @@ val Exemplos.EVENTOS_JSON: String get() = """
 {
   "tick_interval_seconds": 60,
   "max_rolls_per_update": 100,
+  "event_check_minutes": 10,
   "events": {
-    "rain": { "name": "Chuva", "type": "rain" },
-    "full_moon": { "name": "Lua Cheia", "type": "full_moon" },
-    "heat_wave": { "name": "Onda de Calor", "type": "heat_wave", "chance_per_day": 0.15 }
+    "rain": { "name": "Chuva", "type": "rain", "chance": 0.25, "duration_minutes": 10 },
+    "full_moon": { "name": "Lua Cheia", "type": "full_moon", "chance": 0.15, "duration_minutes": 10 },
+    "heat_wave": { "name": "Onda de Calor", "type": "heat_wave", "chance": 0.15, "duration_minutes": 10 }
   }
 }
 """.trimStart()

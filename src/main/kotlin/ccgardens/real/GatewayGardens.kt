@@ -7,6 +7,8 @@ import ccclient.registry.GardensRegistry
 import ccgardens.config.ConfigMulches
 import ccgardens.config.ConfigMutacoes
 import ccgardens.nucleo.EfeitoMulch
+import ccgardens.nucleo.EventoSorteavel
+import ccgardens.nucleo.SorteioEventos
 import ccgardens.nucleo.Mulches
 import ccgardens.nucleo.RegrasCrescimento
 import ccgardens.config.Crop
@@ -241,21 +243,20 @@ class GatewayGardens(
     }
 
     /** Quais eventos estao ativos agora (so o Overworld importa). Onda de calor: sorteada por dia de jogo, igual para todos. */
+    /** Os eventos rodando agora: os sorteados (cada um dura o que a config manda) e os ligados por comando. */
     private fun eventosAtivos(server: net.minecraft.server.MinecraftServer): Set<String> {
-        val over = server.overworld()
-        val forcados = forcados.ativos(relogio.agora())
-        return mut().eventos.eventos.filter { e ->
-            if (e.id in forcados) return@filter true
-            when (e.tipo) {
-                TipoEvento.CHUVA -> over.isRaining
-                TipoEvento.LUA_CHEIA -> over.isNight && over.moonPhase == 0
-                TipoEvento.ONDA_DE_CALOR -> {
-                    val dia = over.dayTime / 24000L
-                    java.util.Random(over.seed xor (dia * -7046029254386353131L) xor e.id.hashCode().toLong()).nextDouble() < e.chancePorDia
-                }
-            }
-        }.map { it.id }.toSet()
+        val agora = relogio.agora()
+        val ev = mut().eventos
+        val sorteados = sorteio.checar(agora, ev.eventos.map { EventoSorteavel(it.id, it.chance, it.duracaoMs) }, forcados.ativos(agora)) { server.overworld().random.nextDouble() }
+        for (e in sorteados) {
+            forcados.forcar(e.id, e.duracaoMs, agora)
+            val nome = ev.eventos.firstOrNull { it.id == e.id }?.nome ?: e.id
+            server.playerList.broadcastSystemMessage(Component.literal("§6[Jardinagem] §eEvento: $nome! Dura ${e.duracaoMs / 60_000} min."), false)
+        }
+        return forcados.ativos(agora).filter { id -> ev.eventos.any { it.id == id } }.toSet()
     }
+
+    private var sorteio = SorteioEventos(mut().eventos.checagemMs)
 
     private var ativosAntes: Set<String> = emptySet()
     private var servidorAtual: net.minecraft.server.MinecraftServer? = null
@@ -360,23 +361,10 @@ class GatewayGardens(
 
     /** Os eventos ativos no formato do HUD do cliente. */
     fun listaEventos(ativos: Set<String>): List<ccclient.api.gardens.GardenEvent> {
-        val over = servidorAtual?.overworld()
         val forc = forcados.status(relogio.agora())
         return mut().eventos.eventos.filter { it.id in ativos }.take(ccclient.api.gardens.GardenLimits.EVENTS).map { e ->
-            val resta = if (e.id in forc) forc[e.id] else over?.let { restanteNatural(e.tipo, it) }
-            ccclient.api.gardens.GardenEvent(e.id.take(32), e.nome.take(64), e.tipo.json, resta ?: -1)
+            ccclient.api.gardens.GardenEvent(e.id.take(32), e.nome.take(64), e.tipo.json, forc[e.id] ?: -1)
         }
-    }
-
-    /** Estimativa (20 ticks por segundo) de quanto falta para o evento natural acabar. */
-    private fun restanteNatural(tipo: TipoEvento, over: ServerLevel): Long? {
-        val dia = over.dayTime % 24000L
-        val ticks = when (tipo) {
-            TipoEvento.CHUVA -> (over.levelData as? net.minecraft.world.level.storage.ServerLevelData)?.rainTime?.toLong()
-            TipoEvento.LUA_CHEIA -> (23000L - dia).coerceAtLeast(0)
-            TipoEvento.ONDA_DE_CALOR -> 24000L - dia
-        } ?: return null
-        return ticks * 50
     }
 
     fun enviarEventos(p: ServerPlayer) = ccclient.net.GardenNet.events(p, listaEventos(ativosAntes))
