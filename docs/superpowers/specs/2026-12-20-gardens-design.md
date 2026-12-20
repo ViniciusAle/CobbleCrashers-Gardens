@@ -1,6 +1,6 @@
 # CC Gardens: design
 
-Data: 2026-12-20. Estado: aguardando revisão do dono. Base: GDD `ccGardens.md` (Downloads) mais as decisões da conversa de planejamento. Plano: `docs/superpowers/plans/2026-12-20-gardens-plano.md`.
+Data: 2026-12-20. Estado: respostas do dono incorporadas; falta a aprovação final. Base: GDD `ccGardens.md` (Downloads) mais as decisões da conversa de planejamento. Plano: `docs/superpowers/plans/2026-12-20-gardens-plano.md`.
 
 Convenção deste texto: **[Dono]** é decisão tomada pelo dono. **[Minha]** é escolha minha, para o dono conferir. **[Aberto]** precisa de resposta do dono.
 
@@ -33,6 +33,10 @@ Contra-metas (o que seria falha mesmo funcionando): automação (farm sem jogado
 | 9 | Hidratação de 0 a 5. Se 5 jogadores diferentes (fora o dono) regam a mesma planta, ela ganha um bônus de chance de mutação, uma vez por planta, até a colheita | Dono |
 | 10 | Preço = tudo multiplicado (estrelas × cada mutação), com teto configurável | Dono |
 | 11 | Ordem das partes: a do plano | Dono |
+| 12 | Os 4 commits sem push do CC Menu (só docs e prompts de arte) são **descartados** antes do rename | Dono |
+| 13 | A categoria "Plantações" do CC Shop **fica**, para os itens vanilla; os itens do Gardens não vão para o CC Shop | Dono |
+| 14 | O tempo de servidor desligado não conta no tempo de jardim (jogador offline continua contando) | Dono |
+| 15 | As escolhas da seção 12 ficam como estão por enquanto | Dono |
 
 ## 3. Arquitetura
 
@@ -214,7 +218,7 @@ Feedback no mundo, no ccclient:
 - **Eco:** `Ccecon.api()` depois do `ServerStartingEvent`; moeda `coins`; `Contexto(modOrigem="ccgardens", motivo, chave, autor=MOD)`. Valores `Long` na menor unidade. Toda cobrança e todo pagamento têm chave de idempotência única por pedido (`feira:<período>:<jogador>:<seq>`, `venda:<jogador>:<seq>`). A venda copia o **padrão** de transação do ccshop (diário, falha entre retirar item e pagar vira pendência recuperável) no pacote do Gardens; extrair isso para o CC Core fica como ideia futura.
 - **Preço de venda:** `base × estrelas × Π(multiplicador de cada mutação)`, limitado por `max_price_multiplier`, arredondado para baixo, como `Long`.
 - **Feira:** estoque global em SavedData, sorteado por **período** (`período = hora_do_relógio / intervalo`) com semente determinística do período, para a renovação ser a mesma para todos e sobreviver a reinício do servidor. Compra: reserva estoque e cota do jogador na thread do servidor, cobra pelo Eco, entrega; erro devolve a reserva. Inventário cheio recusa **antes** de cobrar. O estoque e as cotas por jogador são persistentes.
-- **CC Shop:** não compartilha código com o Gardens. O exemplo de categoria "Plantações" do ccshop vende itens do jogo base (`minecraft:wheat_seeds`, trigo, cenoura): ela não conflita com os itens do Gardens, que são outros ids, mas vende colheita vanilla barata ao lado de uma economia que quer valorizar a colheita. **[Aberto]** Manter, retirar ou trocar essa categoria.
+- **CC Shop:** não compartilha código com o Gardens. O exemplo de categoria "Plantações" do ccshop vende itens do jogo base (`minecraft:wheat_seeds`, trigo, cenoura): ela não conflita com os itens do Gardens, que são outros ids, mas vende colheita vanilla barata ao lado de uma economia que quer valorizar a colheita. **[Dono]** A categoria fica, para as partes vanilla; as colheitas do Gardens só se vendem no `/jardinagem`.
 - **Cobblemon:** só mulches (4.6), em dependência opcional.
 - **Evento de API:** o Gardens posta `ColheitaEvent` (jogador, crop, estrelas, mutações) no `NeoForge.EVENT_BUS`; permite a qualquer mod futuro reagir sem o Gardens conhecê-lo.
 

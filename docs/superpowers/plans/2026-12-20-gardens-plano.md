@@ -46,9 +46,9 @@
 
 **Entrega:** o mesmo mod de menus com outro nome e a loja funcionando igual. Nenhum recurso novo.
 **Branch:** `rename-ccclient` (no repositório do CC Menu) e `rename-ccclient` no CC Shop.
-**Antes:** o dono decide o destino dos **4 commits sem push** do CC Menu (publicar, ou deixar como estão) e confirma que a sessão `ccshop-ccmenu` está parada.
+**Antes:** o dono decidiu **descartar** os 4 commits sem push do CC Menu (guias de layout e prompts do Pixellab, só docs: `9eb13f6`, `268ed02`, `3540924`, `3661d89`). Isso é destrutivo: no começo da parte 0 o agente confirma de novo com o dono, anota os hashes e cria antes uma branch local de backup (`backup-docs-pixellab`), que o dono apaga quando quiser. Confirmar também que a sessão `ccshop-ccmenu` está parada.
 
-- [ ] 0.1 `git fetch --all --prune` e `git status -sb` nos dois repositórios; `graphify` do CC Menu em dia.
+- [ ] 0.1 `git fetch --all --prune` e `git status -sb` nos dois repositórios; confirmar com o dono e então descartar os 4 commits locais (`git reset --hard origin/main`, depois do backup acima); `graphify` do CC Menu em dia.
 - [ ] 0.2 Teste que falha antes: no ccmenu, um teste que lê os ids dos payloads e exige o namespace `ccclient`.
 - [ ] 0.3 Renomear pacotes `ccmenu.*` para `ccclient.*`; `mod_id`, `mod_group_id`, `archivesName`, `rootProject.name`, artefato e nome da publicação; versão 0.6.0.
 - [ ] 0.4 Ajustar os caminhos das tarefas `checkClientJar` e `checkServerSafe` do `build.gradle` (`ccclient/server/`, `ccclient/CcclientMod.class`, `ccclient/api/`).
@@ -236,7 +236,7 @@
 
 | Parte | Dono |
 |---|---|
-| 0 | destino dos 4 commits do CC Menu; quando renomear no GitHub |
+| 0 | confirmar o descarte dos 4 commits (decidido); quando renomear no GitHub |
 | 1 | confirmar o espaço acima para trigo e centeio; tempo de crescimento do trigo |
 | 2 | arte do regador e do ícone (pode ser provisória) |
 | 3 | curva de XP, buffs por nível |
