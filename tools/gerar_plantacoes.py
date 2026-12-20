@@ -2,24 +2,25 @@
 """Crashers Garden - plantações v2 (3D, pintura com mais tons).
 10 plantações x 3 estágios. Cada plantação usa UM atlas 32x32 (texturas/block/<id>.png) e 3 modelos
 (models/block/<id>_stage0..2.json) feitos de cubos 3D (raízes, frutas, caules) e planos inclinados (folhas).
-Uso: python gerar_plantacoes.py
+Uso: python gerar_plantacoes.py --saida <raiz de recursos do ccclient> [--crops wheat,rye]
 """
 import json, math, random, os, colorsys, zlib
 from PIL import Image
 
-BASE = r"E:\Crashers Garden"
-NS = "crashersgarden"
-OUT = os.path.join(BASE, "saida", "assets", NS)
-TEX = os.path.join(OUT, "textures", "block")
-MOD = os.path.join(OUT, "models", "block")
-BST = os.path.join(OUT, "blockstates")
-for d in (TEX, MOD, BST):
-    os.makedirs(d, exist_ok=True)
-for d, ext in ((TEX, ".png"), (MOD, ".json"), (BST, ".json")):
-    for f in os.listdir(d):
-        if f.endswith(ext):
-            try: os.remove(os.path.join(d, f))
-            except OSError: pass
+NS = "ccclient"
+# Caminhos definidos por configurar(); nada e apagado: o gerador so sobrescreve os arquivos que ele mesmo gera.
+OUT = TEX = MOD = BST = ITM = None
+
+def configurar(saida):
+    """`saida` e a raiz de recursos do ccclient (a pasta que contem `assets/`)."""
+    global OUT, TEX, MOD, BST, ITM
+    OUT = os.path.join(saida, "assets", NS)
+    TEX = os.path.join(OUT, "textures", "block")
+    MOD = os.path.join(OUT, "models", "block")
+    BST = os.path.join(OUT, "blockstates")
+    ITM = os.path.join(OUT, "models", "item")
+    for d in (TEX, MOD, BST, ITM):
+        os.makedirs(d, exist_ok=True)
 
 SZ = 32  # tamanho do atlas; 1 unidade de uv = 2 px  (1 px de textura = 1 unidade de modelo)
 
@@ -183,7 +184,7 @@ class Model:
         if yaw: e["rotation"] = {"angle": yaw, "axis": "y", "origin": [x, y, z]}
         self.els.append(e)
     def save(self):
-        m = {"credit": "Crashers Garden - gerado por gerar_plantacoes.py", "ambientocclusion": False,
+        m = {"credit": "Crashers Garden - gerado por gerar_plantacoes.py", "render_type": "minecraft:cutout", "ambientocclusion": False,
              "texture_size": [SZ, SZ],
              "textures": {"0": f"{NS}:block/{self.cid}", "particle": f"{NS}:block/{self.cid}"},
              "elements": self.els}
@@ -206,8 +207,18 @@ def fan(M, rng, x, z, sprites, n, y0=GY+1.5, tilts=(22.5, 45), yaws=1):
         M.yplane(x, z, w, y0, h, rect, rng.choice([-45, 45, 22.5, -22.5]))
 
 def blockstate(cid):
+    """So `age` escolhe modelo por enquanto; agua, gigante e visual existem no bloco mas ainda nao mudam o modelo (partes 2 e 5)."""
     v = {f"age={a}": {"model": f"{NS}:block/{cid}_stage{a}"} for a in range(3)}
     with open(os.path.join(BST, f"{cid}.json"), "w", encoding="utf-8") as f: json.dump({"variants": v}, f, indent=2)
+
+# Texturas provisorias dos itens (vanilla) ate o dono fornecer a arte; so o trigo por enquanto.
+ITEM_TEX = {"wheat": ("minecraft:item/wheat_seeds", "minecraft:item/wheat")}
+
+def item_models(cid):
+    sem, col = ITEM_TEX[cid]
+    for nome, tex in ((cid + "_seeds", sem), (cid + "_harvest", col)):
+        with open(os.path.join(ITM, nome + ".json"), "w", encoding="utf-8") as f:
+            json.dump({"parent": "minecraft:item/generated", "textures": {"layer0": tex}}, f, indent=2)
 
 # ================================================================== RAÍZES
 # cada configuração: sprites A (folha grande), B (média), C (pequena) + tiles do cubo (lado, topo/coroa)
@@ -624,6 +635,7 @@ def make_giant(cid, k=2.0):
         if "rotation" in e: e["rotation"]["origin"] = sc(e["rotation"]["origin"])
         for q in e["from"] + e["to"]: assert -16 <= q <= 32, (cid, q)
     m["credit"] = "Crashers Garden - versao gigante (2x) do estagio 2"
+    m["render_type"] = "minecraft:cutout"
     with open(os.path.join(MOD, f"{cid}_giant.json"), "w", encoding="utf-8") as f: json.dump(m, f, indent=1)
 
 
@@ -655,12 +667,23 @@ def fit_block(name, hmax=16.0, wmax=16.0):
         e["from"], e["to"] = sc(e["from"]), sc(e["to"])
         if "rotation" in e: e["rotation"]["origin"] = sc(e["rotation"]["origin"])
     m["credit"] = "Crashers Garden - versao gigante (cabe em 1 bloco)"
+    m["render_type"] = "minecraft:cutout"
     with open(path, "w", encoding="utf-8") as f: json.dump(m, f, indent=1)
     return k
 
 # ================================================================== principal
-def main():
+def main(argv=None):
+    import argparse
+    ap = argparse.ArgumentParser(description="Gera modelos, texturas e blockstates das plantacoes.")
+    ap.add_argument("--saida", required=True, help="raiz de recursos do ccclient (contem assets/)")
+    ap.add_argument("--crops", default="wheat", help="lista separada por virgula (padrao: wheat)")
+    args = ap.parse_args(argv)
+    configurar(args.saida)
     order = ['wheat','rye','carrot','parsnip','radish','beetroot','potato','strawberry','blueberry','cranberry']
+    pedidos = [c.strip() for c in args.crops.split(",") if c.strip()]
+    desconhecidos = [c for c in pedidos if c not in order]
+    if desconhecidos: ap.error(f"crops desconhecidos: {desconhecidos}")
+    order = [c for c in order if c in pedidos]
     for cid in order:
         seed = zlib.crc32(cid.encode()) % 997
         A = Atlas(seed)
@@ -682,7 +705,8 @@ def main():
         fit_block(cid + '_giant')
         A.im.save(os.path.join(TEX, f"{cid}.png"))
         blockstate(cid)
-    print("ok")
+        if cid in ITEM_TEX: item_models(cid)
+    print("ok:", ", ".join(order))
 
 if __name__ == "__main__":
     main()
