@@ -19,7 +19,7 @@ Preço de venda por colheita = `preco_base x estrelas x mutações`, arredondado
 
 Todas usam o regador (água dura 30 min). Quanto mais tempo a planta leva, mais ela rende por minuto de espera, mas ocupa a vaga de plantas por mais tempo.
 
-Venda: `/jardinagem` abre a tela (abas Perfil e Vender). O servidor refaz o preço, confere os itens e paga pela API do ccecon com chave de idempotência. Se o preço caiu entre abrir a tela e vender, a venda é recusada e a tela mostra o preço novo. Vendas que caíram no meio (itens tirados, sem pagar) ficam em `ccgardens/vendas.jsonl` e são pagas na partida seguinte, sem pagar duas vezes.
+Venda: `/jardinagem` abre a tela (abas Perfil, Index, Feira, Vender e Tutorial). O servidor refaz o preço, confere os itens e paga pela API do ccecon com chave de idempotência. Se o preço caiu entre abrir a tela e vender, a venda é recusada e a tela mostra o preço novo. Vendas que caíram no meio (itens tirados, sem pagar) ficam em `ccgardens/vendas.jsonl` e são pagas na partida seguinte, sem pagar duas vezes.
 
 
 ## Rendimento por hora de espera (valores de partida)

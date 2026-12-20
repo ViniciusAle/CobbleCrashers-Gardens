@@ -68,6 +68,7 @@ class CcgardensMod {
         NeoForge.EVENT_BUS.addListener<ServerTickEvent.Post> { if (it.server.tickCount % 1200 == 0) batida(); if (it.server.tickCount % 20 == 0) gateway?.varrer(it.server) }
         NeoForge.EVENT_BUS.addListener<RegisterCommandsEvent> { ComandoJardinagem({ gateway }, { p -> tela?.abrir(p) != null }, { configViva.validar() }, { configViva.recarregar() }).registrar(it.dispatcher) }
         NeoForge.EVENT_BUS.addListener<BlockEvent.BreakEvent> { quebrar(it) }
+        NeoForge.EVENT_BUS.addListener<PlayerEvent.PlayerLoggedOutEvent> { gateway?.saiu(it.entity.uuid) }
         NeoForge.EVENT_BUS.addListener<PlayerEvent.PlayerLoggedInEvent> { e ->
             val p = e.entity as? ServerPlayer ?: return@addListener
             gateway?.enviarEventos(p)

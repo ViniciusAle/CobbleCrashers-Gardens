@@ -74,6 +74,9 @@ class GatewayGardens(
     private val indexCfg: () -> ccgardens.config.ConfigIndex,
     private val flores: () -> ccgardens.flores.ConfigFlores = { ccgardens.flores.ConfigFlores.VAZIA },
 ) : GardensGateway {
+    /** Esquece o polen de quem saiu do jogo. */
+    fun saiu(jogador: UUID) { polenNaMao.remove(jogador) }
+
     /** O polen que cada jogador carrega (id da flor de origem). Vale ate usar, trocar de flor ou sair do jogo. */
     private val polenNaMao = HashMap<UUID, String>()
 
@@ -133,7 +136,7 @@ class GatewayGardens(
         val be = level.getBlockEntity(pos) as? CropBlockEntity ?: return InteractionResult.PASS
         val planta = PlantaNbt.ler(be.dados) ?: return InteractionResult.PASS
         val florDef = flores().flores[planta.crop]
-        if (!temEnxada && florDef == null) return InteractionResult.PASS
+        if (!temEnxada && (florDef == null || !naMao.isEmpty)) return InteractionResult.PASS   // polinizar so com a mao vazia
         val cfg = crops()[planta.crop] ?: return negar(player, "Esta planta está desativada na configuração.")
         if (planta.dono != player.uuid) return negar(player, "Esta planta é de outro jogador.")
         if (!temEnxada) return polinizar(player, level, pos, be, planta, cfg, florDef!!)
