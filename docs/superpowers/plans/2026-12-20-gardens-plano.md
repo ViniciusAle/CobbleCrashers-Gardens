@@ -44,6 +44,8 @@
 
 ## Parte 0: rename `ccmenu` para `ccclient`
 
+**Status (2026-12-20):** executada pela sessão da parte 0 (e um fork dela). Confirmado em disco: branches `rename-ccclient` no CC Client e no CC Shop com o commit do rename (`dad8cbb` e `b75eb9d`), branch de backup `backup-docs-pixellab` com os 4 commits antigos, pasta renomeada para `CC Client`, remoto `ViniciusAle/ccclient`, `ccclient-0.6.0.jar` e `ccshop-0.2.0.jar` na instância Craftmoba (jars antigos retirados), `BUILD SUCCESSFUL` com `check` no ccclient. **Falta:** teste manual no cliente real (0.10), push e merge das duas branches (decisão do dono), atualizar menções nos docs do Dungeons.
+
 **Entrega:** o mesmo mod de menus com outro nome e a loja funcionando igual. Nenhum recurso novo.
 **Branch:** `rename-ccclient` (no repositório do CC Menu) e `rename-ccclient` no CC Shop.
 **Antes:** o dono decidiu **descartar** os 4 commits sem push do CC Menu (guias de layout e prompts do Pixellab, só docs: `9eb13f6`, `268ed02`, `3540924`, `3661d89`). Isso é destrutivo: no começo da parte 0 o agente confirma de novo com o dono, anota os hashes e cria antes uma branch local de backup (`backup-docs-pixellab`), que o dono apaga quando quiser. Confirmar também que a sessão `ccshop-ccmenu` está parada.

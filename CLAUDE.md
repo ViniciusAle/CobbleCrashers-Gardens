@@ -1,6 +1,6 @@
 # ccgardens — regras do projeto
 
-Mod de jardinagem e mutações da rede (id `ccgardens`, provisório), só de servidor: plantações, rega, mutações, níveis, Index e Feira. O que o jogador vê (modelos, texturas, partículas, telas) vem do mod cliente da rede (`ccmenu`, a ser renomeado `ccclient`). Specs: `docs/superpowers/specs/`. Planos: `docs/superpowers/plans/`.
+Mod de jardinagem e mutações da rede (id `ccgardens`, provisório), só de servidor: plantações, rega, mutações, níveis, Index e Feira. O que o jogador vê (modelos, texturas, partículas, telas) vem do mod cliente da rede (`ccclient`, antigo `ccmenu`; pasta `CC Client`). Specs: `docs/superpowers/specs/`. Planos: `docs/superpowers/plans/`.
 
 ## Antes de começar: confira se há atualizações no GitHub
 
