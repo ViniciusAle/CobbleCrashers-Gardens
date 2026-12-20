@@ -6,7 +6,7 @@ import java.nio.file.Path
 /** Os crops lidos e os erros de todos os arquivos juntos. */
 data class CropsCarregados(val crops: Map<String, Crop>, val erros: List<String>)
 
-/** Le `crops/*.json` da pasta de config do jardim. Cria o trigo de exemplo se a pasta de crops estiver vazia. */
+/** Le os arquivos json de `crops/` na pasta de config do jardim. Cria o trigo de exemplo se a pasta de crops estiver vazia. */
 object CarregadorCrops {
     fun carregar(raiz: Path): CropsCarregados {
         val pasta = raiz.resolve("crops")

@@ -38,17 +38,17 @@ class GatewayGardens(
 
     override fun plant(player: ServerPlayer, level: ServerLevel, clicked: BlockPos, face: Direction, hand: InteractionHand, crop: String): InteractionResult {
         if (player is FakePlayer) return InteractionResult.FAIL
-        val cfg = crops()[crop] ?: return negar(player, "Esta planta esta desativada na configuracao.")
+        val cfg = crops()[crop] ?: return negar(player, "Esta planta está desativada na configuração.")
         if (face != Direction.UP) return InteractionResult.PASS
         val outra = if (hand == InteractionHand.MAIN_HAND) InteractionHand.OFF_HAND else InteractionHand.MAIN_HAND
-        if (player.getItemInHand(outra).item !is HoeItem) return negar(player, "Segure uma enxada na outra mao para plantar.")
-        if (!level.getBlockState(clicked).`is`(Blocks.FARMLAND)) return negar(player, "So da para plantar em terra arada.")
+        if (player.getItemInHand(outra).item !is HoeItem) return negar(player, "Segure uma enxada na outra mão para plantar.")
+        if (!level.getBlockState(clicked).`is`(Blocks.FARMLAND)) return negar(player, "Só dá para plantar em terra arada.")
         val onde = clicked.above()
-        if (!level.getBlockState(onde).isAir) return negar(player, "O espaco da planta precisa estar livre.")
-        if (cfg.precisaEspacoAcima && !level.getBlockState(onde.above()).isAir) return negar(player, "Esta planta e alta: deixe o bloco de cima livre.")
+        if (!level.getBlockState(onde).isAir) return negar(player, "O espaço da planta precisa estar livre.")
+        if (cfg.precisaEspacoAcima && !level.getBlockState(onde.above()).isAir) return negar(player, "Esta planta é alta: deixe o bloco de cima livre.")
         if (!player.mayInteract(level, clicked) || !player.mayUseItemAt(onde, face, player.getItemInHand(hand))) return InteractionResult.FAIL
         podarIndice(level, player)
-        if (!indice.indice.temVaga(player.uuid, LIMITE_INICIAL)) return negar(player, "Voce ja tem $LIMITE_INICIAL plantas ativas.")
+        if (!indice.indice.temVaga(player.uuid, LIMITE_INICIAL)) return negar(player, "Você já tem $LIMITE_INICIAL plantas ativas.")
 
         val bloco = GardensRegistry.CROP_BLOCKS[cfg.id]?.get() ?: return negar(player, "Planta desconhecida: ${cfg.id}.")
         level.setBlock(onde, bloco.defaultBlockState(), 3)
@@ -67,16 +67,16 @@ class GatewayGardens(
         if (player.mainHandItem.item !is HoeItem && player.offhandItem.item !is HoeItem) return InteractionResult.PASS
         val be = level.getBlockEntity(pos) as? CropBlockEntity ?: return InteractionResult.PASS
         val planta = PlantaNbt.ler(be.dados) ?: return InteractionResult.PASS
-        val cfg = crops()[planta.crop] ?: return negar(player, "Esta planta esta desativada na configuracao.")
-        if (planta.dono != player.uuid) return negar(player, "Esta planta e de outro jogador.")
+        val cfg = crops()[planta.crop] ?: return negar(player, "Esta planta está desativada na configuração.")
+        if (planta.dono != player.uuid) return negar(player, "Esta planta é de outro jogador.")
 
         val agora = Avanco.avancar(planta, relogio.agora(), cfg.regras())
         if (agora != planta) be.dados = PlantaNbt.escrever(agora)
-        if (Avanco.estagio(agora, cfg.regras()) < 2) return negar(player, "Ainda nao esta madura.")
+        if (Avanco.estagio(agora, cfg.regras()) < 2) return negar(player, "Ainda não está madura.")
 
         val colheita = GardensRegistry.HARVESTS[cfg.id]?.get() ?: return InteractionResult.FAIL
         val item = ItemStack(colheita)
-        if (player.inventory.getSlotWithRemainingSpace(item) < 0 && player.inventory.freeSlot < 0) return negar(player, "Inventario cheio.")
+        if (player.inventory.getSlotWithRemainingSpace(item) < 0 && player.inventory.freeSlot < 0) return negar(player, "Inventário cheio.")
         item.set(DataComponents.CUSTOM_DATA, CustomData.of(CompoundTag().apply {
             putString("crop", cfg.id); putInt("estrelas", 1); put("mutacoes", net.minecraft.nbt.ListTag())
         }))

@@ -79,7 +79,7 @@ class CcgardensMod {
         val planta = PlantaNbt.ler(dados) ?: return
         if (planta.dono != ev.player.uuid) {
             ev.isCanceled = true
-            (ev.player as? ServerPlayer)?.displayClientMessage(Component.literal("Esta planta e de outro jogador."), true)
+            (ev.player as? ServerPlayer)?.displayClientMessage(Component.literal("Esta planta é de outro jogador."), true)
         }
     }
 }
