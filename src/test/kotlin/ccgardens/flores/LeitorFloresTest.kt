@@ -23,6 +23,7 @@ class LeitorFloresTest {
         for ((a, b) in listOf("orange_flower" to "blue_flower", "green_flower" to "red_flower", "purple_flower" to "yellow_flower"))
             assertEquals("rainbow_flower", c.cruzar(a, b)?.resultado, "$a + $b"); 
         assertEquals(2, c.cruzar("orange_flower", "blue_flower")!!.geracao)
+        assertEquals(0.08, c.chanceHibrida); assertEquals(0.02, c.cruzar("orange_flower", "blue_flower")?.chance); assertNull(c.cruzar("red_flower", "yellow_flower")?.chance)
         assertTrue(c.flores.values.all { it.usosMax > 0 && it.intervaloPolenMs > 0 })
     }
 

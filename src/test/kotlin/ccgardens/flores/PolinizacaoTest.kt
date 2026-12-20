@@ -36,6 +36,11 @@ class PolinizacaoTest {
         assertEquals("r", Polinizacao.semente(cfg, "r", "y", 0.9))
     }
 
+    @Test fun chanceDoParTrocaAChanceGeral() {
+        val c = cfg.copy(cruzamentos = listOf(Cruzamento("r", "y", "o", 1, chance = 0.02)))
+        assertEquals("o", Polinizacao.semente(c, "r", "y", 0.01)); assertEquals("r", Polinizacao.semente(c, "r", "y", 0.03))
+    }
+
     @Test fun polinizadaPorFlorSemCruzamentoDaAPropria() = assertEquals("r", Polinizacao.semente(cfg, "r", "b", 0.0))
 
     @Test fun polenProntoSoDepoisDoIntervaloEDeMadura() {

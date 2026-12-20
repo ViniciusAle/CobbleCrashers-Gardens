@@ -11,11 +11,11 @@ data class ResultadoFlores(val config: ConfigFlores?, val erros: List<String>)
 /** Flores base (polen e usos) e a tabela de cruzamentos de exemplo: vermelho, amarelo e azul; as misturas; os complementares dao a cor final. */
 val Exemplos.FLORES_JSON: String get() {
     fun f(id: String, min: Int, usos: Int) = "    \"$id\": { \"pollen_interval_minutes\": $min, \"max_uses\": $usos }"
-    fun c(a: String, b: String, r: String, g: Int) = "    { \"a\": \"$a\", \"b\": \"$b\", \"result\": \"$r\", \"generation\": $g }"
+    fun c(a: String, b: String, r: String, g: Int) = "    { \"a\": \"$a\", \"b\": \"$b\", \"result\": \"$r\", \"generation\": $g" + (if (g >= 2) ", \"chance\": 0.02" else "") + " }"
     val flores = listOf(f("red_flower", 5, 6), f("yellow_flower", 5, 6), f("blue_flower", 5, 6), f("orange_flower", 8, 5), f("green_flower", 8, 5), f("purple_flower", 8, 5), f("rainbow_flower", 15, 4))
     val cruz = listOf(c("red_flower", "yellow_flower", "orange_flower", 1), c("yellow_flower", "blue_flower", "green_flower", 1), c("red_flower", "blue_flower", "purple_flower", 1),
         c("orange_flower", "blue_flower", "rainbow_flower", 2), c("green_flower", "red_flower", "rainbow_flower", 2), c("purple_flower", "yellow_flower", "rainbow_flower", 2))
-    return "{\n  \"hybrid_chance\": 0.5,\n  \"cross_xp\": 25,\n  \"flowers\": {\n" + flores.joinToString(",\n") + "\n  },\n  \"crosses\": [\n" + cruz.joinToString(",\n") + "\n  ]\n}\n"
+    return "{\n  \"hybrid_chance\": 0.08,\n  \"cross_xp\": 25,\n  \"flowers\": {\n" + flores.joinToString(",\n") + "\n  },\n  \"crosses\": [\n" + cruz.joinToString(",\n") + "\n  ]\n}\n"
 }
 
 /** `config/jardinagem/cruzamentos.json`. [cropsValidos] sao os crops que existem; toda flor e todo resultado precisam estar la. */
@@ -59,7 +59,8 @@ object LeitorFlores {
             if (r !in cropsValidos) erro("$onde: o resultado $r nao existe")
             if (a == b) erro("$onde: a e b precisam ser flores diferentes")
             if (cruz.any { (it.a == a && it.b == b) || (it.a == b && it.b == a) }) erro("$onde: o par $a + $b ja existe")
-            cruz += Cruzamento(a, b, r, num(e.asJsonObject, "generation", 1.0, 1.0, 9.0, "$onde.").toInt())
+            val ch = if (e.asJsonObject.has("chance")) num(e.asJsonObject, "chance", null, 0.0, 1.0, "$onde.") else null
+            cruz += Cruzamento(a, b, r, num(e.asJsonObject, "generation", 1.0, 1.0, 9.0, "$onde."). toInt(), ch)
         }
         return if (erros.isEmpty()) ResultadoFlores(ConfigFlores(flores, cruz, chance, xp), emptyList()) else ResultadoFlores(null, erros)
     }

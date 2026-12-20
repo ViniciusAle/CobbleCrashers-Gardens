@@ -5,8 +5,8 @@ import ccgardens.nucleo.Planta
 /** Uma flor: de quanto em quanto tempo ela volta a ter polen e quantas coletas aguenta antes de murchar. */
 data class DefFlor(val id: String, val intervaloPolenMs: Long, val usosMax: Int)
 
-/** [a] + [b] da [resultado]; [geracao] 1 = cruza duas flores base, 2 = cruza duas da geracao 1 (a cor final). A ordem de a e b nao importa. */
-data class Cruzamento(val a: String, val b: String, val resultado: String, val geracao: Int)
+/** [a] + [b] da [resultado]; [geracao] 1 = cruza duas flores base, 2 = cruza duas da geracao 1 (a cor final). A ordem de a e b nao importa. [chance] (opcional) troca a `hybrid_chance` so neste par. */
+data class Cruzamento(val a: String, val b: String, val resultado: String, val geracao: Int, val chance: Double? = null)
 
 data class ConfigFlores(val flores: Map<String, DefFlor>, val cruzamentos: List<Cruzamento>, val chanceHibrida: Double, val xpCruzamento: Long) {
     fun cruzar(a: String, b: String): Cruzamento? =
@@ -42,6 +42,6 @@ object Polinizacao {
     /** A semente que a colheita da flor [propria] da: a propria, ou a hibrida se foi polinizada e [rolagem] (0 a 1) ficou abaixo da chance. */
     fun semente(cfg: ConfigFlores, propria: String, polinizadaPor: String?, rolagem: Double): String {
         val c = polinizadaPor?.let { cfg.cruzar(it, propria) } ?: return propria
-        return if (rolagem < cfg.chanceHibrida) c.resultado else propria
+        return if (rolagem < (c.chance ?: cfg.chanceHibrida)) c.resultado else propria
     }
 }
