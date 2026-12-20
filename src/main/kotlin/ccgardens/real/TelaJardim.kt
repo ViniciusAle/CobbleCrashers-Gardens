@@ -58,6 +58,11 @@ class TelaJardim(
 
     override fun refresh(player: ServerPlayer) { if (player !is FakePlayer) GardenNet.data(player, dados(player, false)) }
 
+    override fun inspect(player: ServerPlayer, pos: net.minecraft.core.BlockPos) {
+        if (player is FakePlayer) return
+        gateway.descrever(player, pos)?.let { GardenNet.info(player, ccclient.api.gardens.GardenInfo(pos.x, pos.y, pos.z, it)) }
+    }
+
     override fun sell(player: ServerPlayer, sale: GardenSale) {
         if (player is FakePlayer) return
         val pedido = PedidoVenda(player.uuid, player.gameProfile.name, sale.requestId, sale.lines.map { ItemVenda(it.crop, it.stars, it.qty, it.price, it.mut) })

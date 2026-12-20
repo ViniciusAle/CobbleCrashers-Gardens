@@ -352,6 +352,27 @@ class GatewayGardens(
         return ResumoJardim(s.nivel, s.xpNoNivel, s.xpParaProximo ?: 0L, indice.indice.contar(jogador), n.limite(s.nivel))
     }
 
+    /** O holograma de [pos] para [player]: null se nao e planta, esta longe ou o mundo nao esta carregado. */
+    fun descrever(player: ServerPlayer, pos: BlockPos): List<String>? {
+        val level = player.serverLevel()
+        if (player.distanceToSqr(pos.x + 0.5, pos.y + 0.5, pos.z + 0.5) > 8.0 * 8.0 || !level.isLoaded(pos)) return null
+        val be = level.getBlockEntity(pos) as? CropBlockEntity ?: return null
+        val planta = PlantaNbt.ler(be.dados) ?: return null
+        val cfg = crops()[planta.crop] ?: return null
+        val regras = regrasDe(cfg, planta)
+        val agora = Avanco.avancar(planta, relogio.agora(), regras)
+        val estagio = Avanco.estagio(agora, regras)
+        val nivel = Hidratacao.nivel(agora.aguaAte, agora.ultimaAtualizacao, regras.duracaoAguaMs)
+        val falta = if (estagio >= 2) 0L else if (regras.exigeAgua && nivel <= 0) null
+            else Math.ceil((regras.crescimentoMs - agora.crescimentoMs) / regras.velocidade).toLong()
+        val donoNome = level.server.profileCache?.get(planta.dono)?.map { it.name }?.orElse(null) ?: "?"
+        val defs = mapaMut()
+        return ccgardens.nucleo.Holograma.linhas(
+            ccgardens.config.Exemplos.nomeDe(planta.crop), donoNome, estagio, nivel, regras.exigeAgua, falta,
+            planta.mutacoes.sorted().map { defs[it]?.nome ?: it }, planta.mulch,
+        )
+    }
+
     fun forcarEvento(id: String, minutos: Int?) = forcados.forcar(id, minutos?.let { it * 60_000L }, relogio.agora())
 
     fun impulsoDefinir(mult: Double, minutos: Int?) = impulso.definir(mult, minutos?.let { it * 60_000L }, relogio.agora())

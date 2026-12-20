@@ -261,4 +261,5 @@
 ### Parte 5: estado (2026-12-20)
 
 - Feito e com build passando: mutacoes por tempo e evento (Chuva, Lua Cheia, Onda de Calor, com historico de janelas para catch-up), Gigantesco e Dourado (variantes no blockstate e modelos dourados gerados), preco com mutacoes e teto, venda por pilha de mutacao, os 8 mulches do Cobblemon (clique direito aplica, pa retira; `cobblemon:<variante>_mulch`, configuravel em `mulches.json`), particulas das mutacoes e das 3 estrelas. Configs novas: `eventos.json`, `mutacoes.json`, `mulches.json`.
-- Falta: holograma ao olhar (5.5), testes manuais da 5.7, conferir os ids dos mulches no jogo, arte dourada feita a mao se o gerado ficar feio. `surprise` imita peat, sandy ou coarse a cada checagem.
+- Holograma ao olhar (5.5) feito: o cliente pede ao servidor (no maximo 4 vezes por segundo), o servidor confere a distancia e devolve as linhas (dono, estagio, agua, tempo para amadurecer, mutacoes, mulch).  Comandos de admin para testar: `/jardinagem mutacoes chance` e `/jardinagem evento`. Aba Tutorial no /jardinagem.
+- Falta: testes manuais da 5.7, conferir os ids dos mulches no jogo, arte dourada feita a mao se o gerado ficar feio. `surprise` imita peat, sandy ou coarse a cada checagem.
