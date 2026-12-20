@@ -13,12 +13,15 @@ data class Planta(
     val ultimaAtualizacao: Long,
     val crescimentoMs: Long = 0,
     val aguaAte: Long = 0,
+    val ajudantes: Set<UUID> = emptySet(),
+    val bonusAjuda: Boolean = false,
 )
 
 /** O que muda o crescimento de um crop (vem do JSON do crop). */
 data class RegrasCrescimento(
     val crescimentoMs: Long,
     val exigeAgua: Boolean,
+    val duracaoAguaMs: Long = 1_800_000L,
     val limiteCatchUpMs: Long = SETE_DIAS_MS,
 ) {
     companion object { const val SETE_DIAS_MS = 7L * 24 * 3600 * 1000 }

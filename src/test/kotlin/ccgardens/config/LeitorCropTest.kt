@@ -67,7 +67,7 @@ class LeitorCropTest {
         val r = LeitorCrop.ler("wheat", Exemplos.WHEAT_JSON, arquivo)
         assertEquals(emptyList(), r.erros)
         assertEquals(600_000L, r.crop!!.crescimentoMs)
-        assertEquals(false, r.crop!!.precisaAgua, "parte 1 ainda nao tem rega")
+        assertTrue(r.crop!!.precisaAgua, "o trigo precisa de agua (parte 2)")
         assertTrue(r.crop!!.precisaEspacoAcima, "trigo e alto")
     }
 }

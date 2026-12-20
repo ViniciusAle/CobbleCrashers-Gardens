@@ -87,4 +87,17 @@ class AvancoTest {
         // sem agua nao ha transicao a agendar: so quando regarem (parte 2)
         assertNull(Avanco.proximaTransicaoMs(planta(aguaAte = 0), comAgua, agora = 0))
     }
+
+    @Test fun proximaTransicaoIncluiACaidaDeNivelDeAgua() {
+        // agua ate 1000 s, duracao 1800 s: nivel 3 (restam 1000 s) cai para 2 em 280 s; o estagio 1 so em 300 s
+        val p = planta(aguaAte = 1000 * seg)
+        assertEquals(280 * seg, Avanco.proximaTransicaoMs(p, comAgua, agora = 0))
+    }
+
+    @Test fun maduraComAguaAindaAgendaACaidaDeNivel() {
+        // madura aos 600 s; agora=700 s, agua ate 1000 s: restam 300 s (nivel 1), o nivel 0 chega em 300 s
+        val p = Avanco.avancar(planta(), 700 * seg, semAgua).copy(aguaAte = 1000 * seg)
+        assertEquals(2, Avanco.estagio(p, semAgua))
+        assertEquals(300 * seg, Avanco.proximaTransicaoMs(p, semAgua, agora = 700 * seg))
+    }
 }

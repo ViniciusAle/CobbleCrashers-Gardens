@@ -13,23 +13,34 @@ data class Crop(
     val precisaAgua: Boolean,
     val precisaEspacoAcima: Boolean,
 ) {
-    fun regras() = RegrasCrescimento(crescimentoMs = crescimentoMs, exigeAgua = precisaAgua)
+    fun regras() = RegrasCrescimento(crescimentoMs = crescimentoMs, exigeAgua = precisaAgua, duracaoAguaMs = duracaoAguaMs)
 }
 
 /** [crop] e null quando [erros] nao esta vazia: um config invalido nao e aplicado. */
 data class ResultadoCrop(val crop: Crop?, val erros: List<String>)
 
 object Exemplos {
-    /** O trigo que o mod cria quando nao existe `crops/wheat.json`. Sem rega ainda (parte 2): cresce sozinho. */
+    /** O trigo que o mod cria quando nao existe `crops/wheat.json`. Cresce so com agua (regador). */
     val WHEAT_JSON = """
 {
   "growth_time_seconds": 600,
   "water_duration_seconds": 1800,
-  "precisa_agua": false,
+  "precisa_agua": true,
   "precisa_espaco_acima": true
 }
 """.trimStart()
 }
+
+/** O geral.json que o mod cria quando nao existe. */
+val Exemplos.GERAL_JSON: String get() = """
+{
+  "regador_capacidade": 20,
+  "ajuda_jogadores": 5,
+  "ajuda_hidratacao_max": 2,
+  "ajuda_nivel_minimo": 3,
+  "ajuda_bonus_percent": 50
+}
+""".trimStart()
 
 /** Le o JSON de um crop acumulando **todos** os erros (nao para no primeiro), cada um com o arquivo e o campo. */
 object LeitorCrop {

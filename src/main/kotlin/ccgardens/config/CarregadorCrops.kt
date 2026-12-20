@@ -4,9 +4,9 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /** Os crops lidos e os erros de todos os arquivos juntos. */
-data class CropsCarregados(val crops: Map<String, Crop>, val erros: List<String>)
+data class CropsCarregados(val crops: Map<String, Crop>, val geral: Geral, val erros: List<String>)
 
-/** Le os arquivos json de `crops/` na pasta de config do jardim. Cria o trigo de exemplo se a pasta de crops estiver vazia. */
+/** Le a config do jardim: `geral.json` e os arquivos json de `crops/`. Cria os exemplos que faltarem. Config invalido nao e aplicado (o geral cai nos padroes). */
 object CarregadorCrops {
     fun carregar(raiz: Path): CropsCarregados {
         val pasta = raiz.resolve("crops")
@@ -21,6 +21,10 @@ object CarregadorCrops {
             r.crop?.let { crops[id] = it }
             erros += r.erros
         }
-        return CropsCarregados(crops, erros)
+        val arqGeral = raiz.resolve("geral.json")
+        if (!Files.exists(arqGeral)) Files.writeString(arqGeral, Exemplos.GERAL_JSON)
+        val rg = try { LeitorGeral.ler(Files.readString(arqGeral), "geral.json") } catch (e: Exception) { ResultadoGeral(null, listOf("geral.json: nao consegui ler (${e.message})")) }
+        erros += rg.erros
+        return CropsCarregados(crops, rg.geral ?: Geral(), erros)
     }
 }

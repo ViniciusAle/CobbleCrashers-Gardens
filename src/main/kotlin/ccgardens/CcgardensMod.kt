@@ -5,6 +5,7 @@ import ccclient.block.CropBlock
 import ccclient.block.CropBlockEntity
 import ccgardens.config.CarregadorCrops
 import ccgardens.config.Crop
+import ccgardens.config.Geral
 import ccgardens.nucleo.Relogio
 import ccgardens.real.GatewayGardens
 import ccgardens.real.IndiceSalvo
@@ -33,6 +34,7 @@ class CcgardensMod {
     }
 
     @Volatile private var crops: Map<String, Crop> = emptyMap()
+    @Volatile private var geral: Geral = Geral()
     @Volatile private var relogio: Relogio? = null
     @Volatile private var relogioSalvo: RelogioSalvo? = null
 
@@ -50,6 +52,7 @@ class CcgardensMod {
         val lidos = CarregadorCrops.carregar(raiz)
         lidos.erros.forEach { LOGGER.error("config invalida: {}", it) }
         crops = lidos.crops
+        geral = lidos.geral
         LOGGER.info("crops carregados: {}", crops.keys)
 
         val armazem = server.overworld().dataStorage
@@ -61,7 +64,7 @@ class CcgardensMod {
         batida()
 
         val indice = armazem.computeIfAbsent(IndiceSalvo.FABRICA, IndiceSalvo.NOME)
-        GardensGateway.current = GatewayGardens({ crops }, r, indice)
+        GardensGateway.current = GatewayGardens({ crops }, { geral }, r, indice)
     }
 
     private fun batida() {

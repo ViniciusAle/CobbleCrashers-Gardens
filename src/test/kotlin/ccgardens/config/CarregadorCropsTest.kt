@@ -33,4 +33,19 @@ class CarregadorCropsTest {
         assertTrue(r.erros.size >= 2, r.erros.toString())
         assertTrue(r.erros.all { it.contains("wheat.json") })
     }
+
+    @Test fun criaOGeralDeExemploELe() {
+        val raiz = Files.createTempDirectory("jardinagem")
+        val r = CarregadorCrops.carregar(raiz)
+        assertEquals(20, r.geral.regadorCapacidade)
+        assertTrue(raiz.resolve("geral.json").readText().contains("regador_capacidade"))
+    }
+
+    @Test fun geralInvalidoCaiNosPadroesEVaiParaOsErros() {
+        val raiz = Files.createTempDirectory("jardinagem")
+        raiz.resolve("geral.json").writeText("""{"regador_capacidade": -3}""")
+        val r = CarregadorCrops.carregar(raiz)
+        assertEquals(20, r.geral.regadorCapacidade)
+        assertTrue(r.erros.any { it.contains("geral.json") })
+    }
 }

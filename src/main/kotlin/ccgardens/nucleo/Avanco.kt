@@ -23,16 +23,16 @@ object Avanco {
     }
 
     /**
-     * Quanto tempo de jardim falta para o proximo estagio, ou null se nao ha o que agendar: ja madura, ou o crop exige
-     * agua e ela acaba antes (a transicao so volta a existir quando alguem regar).
+     * Quanto tempo de jardim falta para o proximo evento que muda o que se ve: o proximo estagio ou a proxima queda de
+     * nivel de agua, o que vier primeiro. Null se nao ha o que agendar (madura e seca, ou sem agua e o estagio nao chega).
      */
     fun proximaTransicaoMs(p: Planta, regras: RegrasCrescimento, agora: Long = p.ultimaAtualizacao): Long? {
-        val falta = when (estagio(p, regras)) {
+        val queda = Hidratacao.msAteQueda(p.aguaAte, agora, regras.duracaoAguaMs)
+        val estagio = when (estagio(p, regras)) {
             0 -> (regras.crescimentoMs + 1) / 2 - p.crescimentoMs
             1 -> regras.crescimentoMs - p.crescimentoMs
-            else -> return null
-        }
-        if (regras.exigeAgua && p.aguaAte - agora < falta) return null
-        return falta
+            else -> null
+        }?.takeUnless { regras.exigeAgua && p.aguaAte - agora < it }
+        return listOfNotNull(estagio, queda).minOrNull()
     }
 }
