@@ -11,7 +11,7 @@ object Avanco {
         if (ate <= de) return p
         val decorrido = minOf(ate - de, regras.limiteCatchUpMs)
         val efetivo = if (regras.exigeAgua) (p.aguaAte - de).coerceIn(0, decorrido) else decorrido
-        val crescimento = minOf(regras.crescimentoMs, p.crescimentoMs + efetivo)
+        val crescimento = minOf(regras.crescimentoMs, p.crescimentoMs + (efetivo * regras.velocidade).toLong())
         return p.copy(crescimentoMs = crescimento, ultimaAtualizacao = ate)
     }
 
@@ -32,7 +32,7 @@ object Avanco {
             0 -> (regras.crescimentoMs + 1) / 2 - p.crescimentoMs
             1 -> regras.crescimentoMs - p.crescimentoMs
             else -> null
-        }?.takeUnless { regras.exigeAgua && p.aguaAte - agora < it }
+        }?.let { Math.ceil(it / regras.velocidade).toLong() }?.takeUnless { regras.exigeAgua && p.aguaAte - agora < it }
         return listOfNotNull(estagio, queda).minOrNull()
     }
 }

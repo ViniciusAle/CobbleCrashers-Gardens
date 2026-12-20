@@ -130,3 +130,20 @@ val Exemplos.MUTACOES_JSON: String get() = """
   }
 }
 """.trimStart()
+
+val Exemplos.MULCHES_JSON: String get() = """
+{
+  "item_pattern": "cobblemon:{id}_mulch",
+  "xp_bonus_cap": 5,
+  "mulches": {
+    "growth":   { "growth_speed": 2.0 },
+    "humid":    { "water_duration_multiplier": 1.5 },
+    "rich":     { "stars_chance_multiplier": 1.5 },
+    "loamy":    { "xp_bonus_percent": 20 },
+    "peat":     { "mutation_chance_multiplier": 1.5 },
+    "sandy":    { "golden_chance_multiplier": 2.0 },
+    "coarse":   { "giant_chance_multiplier": 2.0 },
+    "surprise": { }
+  }
+}
+""".trimStart()

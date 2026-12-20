@@ -257,3 +257,8 @@
 - Feito e testado em build: `Preco` (teto 50x, arredonda para baixo), `ServicoVenda` + diario (recuperacao sem pagar duas vezes), 10 crops de exemplo com preco base, payloads `ccclient:gardens_*` com limites nos codecs, tela `/jardinagem` (abas Perfil e Vender), ccclient 0.9.0 e ccgardens 0.4.0, `docs/tabela-de-precos.md`.
 - Falta jogar (4.7): vender, cliente adulterado, sem saldo, inventario diferente; e conferir a tela em mais de uma escala de GUI (4.8).
 - Mutacoes ainda nao existem: colheita com mutacao nao entra na venda (parte 5).
+
+### Parte 5: estado (2026-12-20)
+
+- Feito e com build passando: mutacoes por tempo e evento (Chuva, Lua Cheia, Onda de Calor, com historico de janelas para catch-up), Gigantesco e Dourado (variantes no blockstate e modelos dourados gerados), preco com mutacoes e teto, venda por pilha de mutacao, os 8 mulches do Cobblemon (clique direito aplica, pa retira; `cobblemon:<variante>_mulch`, configuravel em `mulches.json`), particulas das mutacoes e das 3 estrelas. Configs novas: `eventos.json`, `mutacoes.json`, `mulches.json`.
+- Falta: holograma ao olhar (5.5), testes manuais da 5.7, conferir os ids dos mulches no jogo, arte dourada feita a mao se o gerado ficar feio. `surprise` imita peat, sandy ou coarse a cada checagem.

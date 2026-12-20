@@ -55,15 +55,15 @@ class PerfisJardim(inicial: Map<UUID, Long> = emptyMap()) {
 
 object Estrelas {
     /** Chances de exatamente 2 e de 3 estrelas no [nivel]; a soma nunca passa de 1. */
-    fun chances(nivel: Int, c: ChancesEstrela): Pair<Double, Double> {
-        val c3 = (c.base3 + c.porNivel3 * nivel).coerceIn(0.0, 1.0)
-        val c2 = (c.base2 + c.porNivel2 * nivel).coerceIn(0.0, 1.0 - c3)
+    fun chances(nivel: Int, c: ChancesEstrela, mult: Double = 1.0): Pair<Double, Double> {
+        val c3 = ((c.base3 + c.porNivel3 * nivel) * mult).coerceIn(0.0, 1.0)
+        val c2 = ((c.base2 + c.porNivel2 * nivel) * mult).coerceIn(0.0, 1.0 - c3)
         return c2 to c3
     }
 
     /** 1, 2 ou 3 estrelas com um unico [sorteio] em [0,1): primeiro a faixa de 3, depois a de 2. */
-    fun sortear(nivel: Int, c: ChancesEstrela, sorteio: Double): Int {
-        val (c2, c3) = chances(nivel, c)
+    fun sortear(nivel: Int, c: ChancesEstrela, sorteio: Double, mult: Double = 1.0): Int {
+        val (c2, c3) = chances(nivel, c, mult)
         return when {
             sorteio < c3 -> 3
             sorteio < c3 + c2 -> 2

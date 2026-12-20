@@ -8,6 +8,7 @@ import java.nio.file.Path
 data class CropsCarregados(
     val crops: Map<String, Crop>, val geral: Geral, val niveis: Niveis, val erros: List<String>,
     val eventos: ConfigEventos = ConfigEventos(60_000, 100, emptyList()), val mutacoes: List<ccgardens.nucleo.DefMutacao> = emptyList(),
+    val mulches: ConfigMulches = ConfigMulches(ccgardens.nucleo.Mulches.padrao()),
 )
 
 /** Le a config do jardim: `geral.json` e os arquivos json de `crops/`. Cria os exemplos que faltarem (os 10 crops, o geral e os niveis). Config invalido nao e aplicado (o geral cai nos padroes). */
@@ -42,6 +43,10 @@ object CarregadorCrops {
         if (!Files.exists(arqMu)) Files.writeString(arqMu, Exemplos.MUTACOES_JSON)
         val rm = try { LeitorMutacoes.ler(Files.readString(arqMu), "mutacoes.json", eventos.eventos.map { it.id }.toSet()) } catch (e: Exception) { ResultadoMutacoes(emptyList(), listOf("mutacoes.json: nao consegui ler (${e.message})")) }
         erros += rm.erros
-        return CropsCarregados(crops, rg.geral ?: Geral(), rn.niveis ?: Niveis.padrao(), erros, eventos, rm.mutacoes)
+        val arqMul = raiz.resolve("mulches.json")
+        if (!Files.exists(arqMul)) Files.writeString(arqMul, Exemplos.MULCHES_JSON)
+        val rmu = try { LeitorMulches.ler(Files.readString(arqMul), "mulches.json") } catch (e: Exception) { ResultadoMulches(null, listOf("mulches.json: nao consegui ler (${e.message})")) }
+        erros += rmu.erros
+        return CropsCarregados(crops, rg.geral ?: Geral(), rn.niveis ?: Niveis.padrao(), erros, eventos, rm.mutacoes, rmu.config ?: ConfigMulches(ccgardens.nucleo.Mulches.padrao()))
     }
 }

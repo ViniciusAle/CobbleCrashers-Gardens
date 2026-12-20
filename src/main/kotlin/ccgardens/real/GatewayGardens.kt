@@ -4,7 +4,11 @@ import ccclient.api.GardensGateway
 import ccclient.block.CropBlock
 import ccclient.block.CropBlockEntity
 import ccclient.registry.GardensRegistry
+import ccgardens.config.ConfigMulches
 import ccgardens.config.ConfigMutacoes
+import ccgardens.nucleo.EfeitoMulch
+import ccgardens.nucleo.Mulches
+import ccgardens.nucleo.RegrasCrescimento
 import ccgardens.config.Crop
 import ccgardens.config.TipoEvento
 import ccgardens.nucleo.DefMutacao
@@ -61,6 +65,7 @@ class GatewayGardens(
     private val indice: IndiceSalvo,
     private val mut: () -> ConfigMutacoes,
     private val historico: HistoricoSalvo,
+    private val mulches: () -> ConfigMulches,
 ) : GardensGateway {
 
     override fun plant(player: ServerPlayer, level: ServerLevel, clicked: BlockPos, face: Direction, hand: InteractionHand, crop: String): InteractionResult {
@@ -94,22 +99,25 @@ class GatewayGardens(
 
     override fun harvest(player: ServerPlayer, level: ServerLevel, pos: BlockPos, state: BlockState, hand: InteractionHand): InteractionResult {
         if (player is FakePlayer) return InteractionResult.FAIL
+        val naMao = player.getItemInHand(hand)
+        mulchDe(naMao)?.let { return aplicarMulch(player, level, pos, naMao, it) }
+        if (naMao.item is net.minecraft.world.item.ShovelItem) return retirarMulch(player, level, pos)
         if (player.mainHandItem.item !is HoeItem && player.offhandItem.item !is HoeItem) return InteractionResult.PASS
         val be = level.getBlockEntity(pos) as? CropBlockEntity ?: return InteractionResult.PASS
         val planta = PlantaNbt.ler(be.dados) ?: return InteractionResult.PASS
         val cfg = crops()[planta.crop] ?: return negar(player, "Esta planta está desativada na configuração.")
         if (planta.dono != player.uuid) return negar(player, "Esta planta é de outro jogador.")
 
-        val agora = aplicarMutacoes(level, pos, Avanco.avancar(planta, relogio.agora(), cfg.regras()))
+        val agora = aplicarMutacoes(level, pos, Avanco.avancar(planta, relogio.agora(), regrasDe(cfg, planta)))
         if (agora != planta) be.dados = PlantaNbt.escrever(agora)
         val mutacoesDaColheita = agora.mutacoes
-        if (Avanco.estagio(agora, cfg.regras()) < 2) return negar(player, "Ainda não está madura.")
+        if (Avanco.estagio(agora, regrasDe(cfg, agora)) < 2) return negar(player, "Ainda não está madura.")
 
         val colheita = GardensRegistry.HARVESTS[cfg.id]?.get() ?: return InteractionResult.FAIL
         val item = ItemStack(colheita)
         if (player.inventory.getSlotWithRemainingSpace(item) < 0 && player.inventory.freeSlot < 0) return negar(player, "Inventário cheio.")
         val nivelAntes = nivelDe(player.uuid)
-        val estrelas = Estrelas.sortear(nivelAntes, niveis().estrelas, level.random.nextDouble())
+        val estrelas = Estrelas.sortear(nivelAntes, niveis().estrelas, level.random.nextDouble(), efeito(agora)?.estrelasMult ?: 1.0)
         item.set(DataComponents.CUSTOM_DATA, CustomData.of(CompoundTag().apply {
             putString("crop", cfg.id); putInt("estrelas", estrelas)
             put("mutacoes", net.minecraft.nbt.ListTag().also { l -> mutacoesDaColheita.sorted().forEach { l.add(net.minecraft.nbt.StringTag.valueOf(it)) } })
@@ -118,7 +126,8 @@ class GatewayGardens(
         item.set(DataComponents.LORE, ItemLore(listaLore(estrelas, mutacoesDaColheita)))
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3) // onRemove -> removed(): tira do indice
         player.inventory.add(item)
-        val xp = cfg.xpColheita * estrelas
+        if (estrelas == 3) level.sendParticles(ParticleTypes.END_ROD, pos.x + 0.5, pos.y + 0.8, pos.z + 0.5, 14, 0.3, 0.4, 0.3, 0.02)
+        val xp = (efeito(agora)?.let { Mulches.xp(cfg.xpColheita, it, mulches().tetoXp) } ?: cfg.xpColheita) * estrelas
         val r = perfis.perfis.adicionarXp(player.uuid, xp, niveis()); perfis.setDirty()
         val msg = if (r.nivelDepois > r.nivelAntes) "+$xp XP. Você subiu para o nível ${r.nivelDepois}! Limite: ${niveis().limite(r.nivelDepois)} plantas." else "+$xp XP"
         player.displayClientMessage(Component.literal(msg), true)
@@ -144,8 +153,62 @@ class GatewayGardens(
         when {
             m.fonte == FonteMut.EVENTO && level.dimension() != net.minecraft.world.level.Level.OVERWORLD -> 0.0
             tipo == TipoEvento.CHUVA && !level.canSeeSky(pos.above()) -> 0.0
-            else -> 1.0 + (if (p.bonusAjuda) geral().ajudaBonusPercent / 100.0 else 0.0)
+            else -> (1.0 + (if (p.bonusAjuda) geral().ajudaBonusPercent / 100.0 else 0.0)) * Mulches.fatorMutacao(efeitoSorteado(p, level), m)
         }
+    }
+
+    // --- mulches
+    private fun efeito(p: Planta): EfeitoMulch? = p.mulch?.let { mulches().efeitos[it] }
+
+    /** Como [efeito], mas o `surprise` vira peat, sandy ou coarse, sorteado a cada checagem. */
+    private fun efeitoSorteado(p: Planta, level: ServerLevel): EfeitoMulch? =
+        if (p.mulch == "surprise") mulches().efeitos[Mulches.sorteioSurpresa(level.random.nextDouble())] else efeito(p)
+
+    /** As regras da planta: as do crop, com a velocidade e a duracao da agua do mulch (se houver). */
+    private fun regrasDe(cfg: Crop, p: Planta): RegrasCrescimento {
+        val base = cfg.regras()
+        val e = efeito(p) ?: return base
+        return base.copy(velocidade = e.velocidade, duracaoAguaMs = (base.duracaoAguaMs * e.aguaMult).toLong().coerceAtLeast(1))
+    }
+
+    /** O id da variante (ex.: "growth") se [s] e um mulch configurado, senao null. */
+    private fun mulchDe(s: ItemStack): String? {
+        if (s.isEmpty) return null
+        val chave = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.item).toString()
+        return mulches().efeitos.keys.firstOrNull { mulches().padraoItem.replace("{id}", it) == chave }
+    }
+
+    private fun aplicarMulch(player: ServerPlayer, level: ServerLevel, pos: BlockPos, pilha: ItemStack, mulch: String): InteractionResult {
+        val be = level.getBlockEntity(pos) as? CropBlockEntity ?: return InteractionResult.PASS
+        val planta = PlantaNbt.ler(be.dados) ?: return InteractionResult.PASS
+        val cfg = crops()[planta.crop] ?: return negar(player, "Esta planta está desativada na configuração.")
+        if (planta.dono != player.uuid) return negar(player, "Esta planta é de outro jogador.")
+        if (planta.mulch != null) return negar(player, "Esta planta já tem mulch. Use uma pá para retirar.")
+        val agora = Avanco.avancar(planta, relogio.agora(), regrasDe(cfg, planta))
+        if (Avanco.estagio(agora, regrasDe(cfg, agora)) >= 2) return negar(player, "A planta já está madura: o mulch não ajudaria mais.")
+        val nova = agora.copy(mulch = mulch)
+        be.dados = PlantaNbt.escrever(nova)
+        if (!player.isCreative) pilha.shrink(1)
+        atualizarVisual(level, pos, level.getBlockState(pos), nova, cfg)
+        agendar(level, pos, level.getBlockState(pos).block as CropBlock, nova, cfg)
+        level.playSound(null, pos, SoundEvents.ROOTED_DIRT_PLACE, SoundSource.BLOCKS, 0.8f, 1.0f)
+        player.displayClientMessage(Component.literal("Mulch aplicado (${mulch}) até a colheita."), true)
+        return InteractionResult.SUCCESS
+    }
+
+    private fun retirarMulch(player: ServerPlayer, level: ServerLevel, pos: BlockPos): InteractionResult {
+        val be = level.getBlockEntity(pos) as? CropBlockEntity ?: return InteractionResult.PASS
+        val planta = PlantaNbt.ler(be.dados) ?: return InteractionResult.PASS
+        if (planta.mulch == null) return InteractionResult.PASS
+        if (planta.dono != player.uuid) return negar(player, "Esta planta é de outro jogador.")
+        val cfg = crops()[planta.crop] ?: return InteractionResult.PASS
+        val agora = Avanco.avancar(planta, relogio.agora(), regrasDe(cfg, planta))   // ate agora vale o mulch
+        val nova = agora.copy(mulch = null)
+        be.dados = PlantaNbt.escrever(nova)
+        atualizarVisual(level, pos, level.getBlockState(pos), nova, cfg)
+        agendar(level, pos, level.getBlockState(pos).block as CropBlock, nova, cfg)
+        player.displayClientMessage(Component.literal("Mulch retirado (não volta)."), true)
+        return InteractionResult.SUCCESS
     }
 
     /** Roda as rolagens de mutacao pendentes (tempo com agua e janelas de evento) e devolve a planta com as novas. */
@@ -153,6 +216,10 @@ class GatewayGardens(
         val m = mut()
         if (m.mutacoes.isEmpty()) return p
         val r = Mutacoes.rolar(p, relogio.agora(), RegrasMutacao(m.eventos.intervaloMs, m.eventos.maxRolagens, m.mutacoes), historico.historico, fatorChance(level, pos, p)) { level.random.nextDouble() }
+        if (r.novas.isNotEmpty()) {
+            val dourado = r.novas.any { id -> m.mutacoes.firstOrNull { it.id == id }?.visual == VisualMut.DOURADO }
+            level.sendParticles(if (dourado) ParticleTypes.WAX_ON else ParticleTypes.HAPPY_VILLAGER, pos.x + 0.5, pos.y + 0.9, pos.z + 0.5, if (dourado) 20 else 10, 0.35, 0.4, 0.35, 0.0)
+        }
         return if (r.novas.isEmpty() && r.ultimaRolagem == p.ultimaRolagem) p else p.copy(mutacoes = p.mutacoes + r.novas, ultimaRolagem = r.ultimaRolagem)
     }
 
@@ -178,7 +245,7 @@ class GatewayGardens(
         val be = level.getBlockEntity(pos) as? CropBlockEntity ?: return
         val planta = PlantaNbt.ler(be.dados) ?: return
         val cfg = crops()[planta.crop] ?: return
-        val regras = cfg.regras()
+        val regras = regrasDe(cfg, planta)
         val nova = aplicarMutacoes(level, pos, Avanco.avancar(planta, relogio.agora(), regras))
         if (nova != planta) be.dados = PlantaNbt.escrever(nova)
         // cura o indice se a planta chegou por fora (WorldEdit, comando) ou o indice se perdeu
@@ -225,13 +292,13 @@ class GatewayGardens(
         if (carga <= 0) return negar(player, "Regador vazio: clique numa fonte de água para encher.")
 
         val agora = relogio.agora()
-        val regras = cfg.regras()
+        val regras = regrasDe(cfg, planta0)
         val planta = Avanco.avancar(planta0, agora, regras)
-        val antes = Hidratacao.nivel(planta.aguaAte, agora, cfg.duracaoAguaMs)
+        val antes = Hidratacao.nivel(planta.aguaAte, agora, regras.duracaoAguaMs)
         if (antes >= Hidratacao.MAXIMO) return negar(player, "Esta planta já está bem regada.")
 
         val ajuda = Ajuda.registrar(EstadoAjuda(planta.ajudantes, planta.bonusAjuda), planta.dono, player.uuid, antes, nivelDe(player.uuid), geral().regrasAjuda())
-        val nova = Hidratacao.regar(planta, agora, cfg.duracaoAguaMs).copy(ajudantes = ajuda.ajudantes, bonusAjuda = ajuda.bonus)
+        val nova = Hidratacao.regar(planta, agora, regras.duracaoAguaMs).copy(ajudantes = ajuda.ajudantes, bonusAjuda = ajuda.bonus)
         be.dados = PlantaNbt.escrever(nova)
         if (!player.isCreative) guardarCarga(lata, carga - 1, geral().regadorCapacidade)
         atualizarVisual(level, pos, state, nova, cfg)
@@ -308,8 +375,9 @@ class GatewayGardens(
     /** Idade e agua do bloco (e a umidade do solo embaixo) a partir dos dados; so escreve no mundo se algo mudou. */
     private fun atualizarVisual(level: ServerLevel, pos: BlockPos, state: BlockState, planta: Planta, cfg: Crop) {
         val agora = relogio.agora()
-        val estagio = Avanco.estagio(planta, cfg.regras())
-        val nivel = Hidratacao.nivel(planta.aguaAte, agora, cfg.duracaoAguaMs)
+        val regras = regrasDe(cfg, planta)
+        val estagio = Avanco.estagio(planta, regras)
+        val nivel = Hidratacao.nivel(planta.aguaAte, agora, regras.duracaoAguaMs)
         val agua = when (Hidratacao.exibicao(nivel)) { NivelAgua.OK -> Agua.OK; NivelAgua.BAIXA -> Agua.BAIXA; NivelAgua.SECA -> Agua.SECA }
         val ap = Mutacoes.aparencia(planta.mutacoes, mapaMut())
         val visual = when (ap.visual) { VisualMut.NENHUM -> Visual.NORMAL; VisualMut.DOURADO -> Visual.DOURADO; VisualMut.ESTRANHO -> Visual.ESTRANHO }
@@ -335,7 +403,7 @@ class GatewayGardens(
     }
 
     private fun agendar(level: ServerLevel, pos: BlockPos, bloco: CropBlock, planta: Planta, cfg: Crop) {
-        val faltaMs = Avanco.proximaTransicaoMs(planta, cfg.regras()) ?: return
+        val faltaMs = Avanco.proximaTransicaoMs(planta, regrasDe(cfg, planta)) ?: return
         val ticks = (faltaMs / 50 + 2).coerceIn(1, Int.MAX_VALUE.toLong()).toInt()
         level.scheduleTick(pos, bloco, ticks)
     }

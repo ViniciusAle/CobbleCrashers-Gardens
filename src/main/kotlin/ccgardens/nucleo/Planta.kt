@@ -29,6 +29,8 @@ data class RegrasCrescimento(
     val exigeAgua: Boolean,
     val duracaoAguaMs: Long = 1_800_000L,
     val limiteCatchUpMs: Long = SETE_DIAS_MS,
+    /** 2.0 = cresce duas vezes mais rapido (mulch growth). */
+    val velocidade: Double = 1.0,
 ) {
     companion object { const val SETE_DIAS_MS = 7L * 24 * 3600 * 1000 }
 }
