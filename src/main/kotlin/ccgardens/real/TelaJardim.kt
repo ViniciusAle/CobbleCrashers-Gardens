@@ -49,7 +49,7 @@ class TelaJardim(
         val linhas = colheita.inventario(p.uuid).entries
             .mapNotNull { (k, qtd) -> preco(k)?.let { GardenLine(k.crop, nomeLinha(k), k.estrelas, qtd.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), it, k.mut) } }
             .sortedWith(compareBy({ it.crop }, { -it.stars }, { it.mut })).take(ccclient.api.gardens.GardenLimits.MAX_LINES)
-        return GardenData(abrir, r.nivel, r.xp, r.xpProximo, r.plantas, r.limite, saldo(p, moeda).coerceAtLeast(0), simbolo(moeda), linhas)
+        return GardenData(abrir, r.nivel, r.xp, r.xpProximo, r.plantas, r.limite, saldo(p, moeda).coerceAtLeast(0), simbolo(moeda), linhas, gateway.buffs(r.nivel))
     }
 
     private fun nomeLinha(k: ChaveColheita): String {

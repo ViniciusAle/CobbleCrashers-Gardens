@@ -6,8 +6,8 @@ Minecraft 1.21.1 com NeoForge 21.1.x. Dá para testar em **mundo único** (singl
 
 | Arquivo | Para quê |
 |---|---|
-| `ccgardens-0.16.0.jar` | as regras do jardim (só o servidor precisa, mas em mundo único vai junto) |
-| `ccclient-0.18.0.jar` | blocos, itens, telas e HUD (cliente **e** servidor) |
+| `ccgardens-0.17.0.jar` | as regras do jardim (só o servidor precisa, mas em mundo único vai junto) |
+| `ccclient-0.19.0.jar` | blocos, itens, telas e HUD (cliente **e** servidor) |
 | `cobblecrashers-economy-0.3.0.jar` | a economia (moeda `coins`); o ccgardens exige |
 | `kotlinforforge-5.12.0-all.jar` | biblioteca Kotlin dos três mods acima |
 | `Cobblemon-neoforge-1.8.4+1.21.1.jar` | só para os mulches (`cobblemon:<nome>_mulch`) e os ícones deles no tutorial |

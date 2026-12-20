@@ -459,6 +459,9 @@ class GatewayGardens(
     }
 
     // --- perfil e manutencao
+    /** Os buffs do nivel (limite e chance de estrelas) em texto, para o Perfil. */
+    fun buffs(nivel: Int): List<String> = ccgardens.nucleo.Buffs.linhas(nivel, niveis())
+
     fun nivelDe(jogador: UUID): Int = niveis().situacao(perfis.perfis.xp(jogador)).nivel
 
     /** Nivel, XP e plantas de [jogador], para a tela. xpProximo = 0 no nivel maximo. */
