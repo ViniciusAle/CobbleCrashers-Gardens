@@ -69,21 +69,23 @@
 
 ## Parte 1: núcleo com 1 plantação
 
+**Status (2026-12-20):** executada e testada no jogo pelo dono. Branches `parte-1-nucleo` (Gardens) e `gardens-bloco-base` (ccclient 0.7.0), sem push nem merge. Decisões: enxada numa mão e semente na outra; campo `precisa_agua` (falso no trigo até a parte 2); limite provisório de 5 plantas; item de colheita `ccclient:wheat_harvest`.
+
 **Entrega:** plantar trigo com enxada em terra arada, ver crescer pelos 3 estágios por timestamp e colher o item. Sem rega, sem nível, sem dinheiro. Sobrevive a reinício do servidor e a chunk descarregado.
 **Branch:** `parte-1-nucleo` no Gardens e `gardens-bloco-base` no ccclient.
 
 **ccclient (arquivos novos):** `block/CropBlock.kt` (propriedades `age`, `agua`, `gigante`, `visual`; anti-automação), `block/CropBlockEntity.kt`, `item/SeedItem.kt`, `item/HarvestItem.kt`, `GardensGateway.kt`, `net/GardensPayloads.kt`, registros (`GardensRegistry.kt`). **Gardens:** `nucleo/Planta.kt`, `nucleo/Relogio.kt`, `nucleo/Avanco.kt`, `config/Crop.kt`, `real/GatewayGardens.kt`, `real/IndicePlantas.kt`.
 
-- [ ] 1.1 Gerador `tools/gerar_plantacoes.py`: saída por argumento (`--saida`), namespace `ccclient`, sem apagar a pasta inteira, `"render_type": "minecraft:cutout"` nos modelos, blockstate com `agua` e `visual` mínimos (só o trigo agora, os outros crops entram na parte 4). Teste: rodar o gerador e conferir os JSON válidos com um script.
-- [ ] 1.2 Teste que falha: `Avanco.avancar(planta, de, ate)` com relógio falso: sem água não cresce; 600 s de `growth_time` leva do estágio 0 ao 2; tempo negativo vira 0; catch-up limitado a 7 dias.
-- [ ] 1.3 Implementar `Planta`, `Relogio` (com acumulado de servidor desligado) e `Avanco`; testes verdes.
-- [ ] 1.4 Teste que falha: leitor do `crops/wheat.json` com erros acumulados (campo faltando, número negativo); implementar `config/Crop.kt`.
-- [ ] 1.5 ccclient: registrar o bloco `ccclient:wheat`, o item de semente e o de colheita, o BlockEntity; `GardensGateway` com defaults vazios. Build do ccclient (`checkClientJar`, `checkServerSafe`).
-- [ ] 1.6 Anti-automação no `CropBlock`: sem empurrar, sem água, sem drop; o bloco chama o Gateway no clique.
-- [ ] 1.7 Gardens: `GatewayGardens` valida enxada, terra arada, espaço acima (`precisa_espaco_acima`), dono; planta e colhe; `IndicePlantas` (SavedData) por dono.
-- [ ] 1.8 `scheduleTick` para a próxima transição; `onLoad` faz catch-up.
-- [ ] 1.9 Teste manual no servidor de teste (`runServer`): plantar, esperar, reiniciar o servidor no meio, colher; conferir `custom_data` do item.
-- [ ] 1.10 Teste no cliente real (Craftmoba): plantas aparecem, colisão e luz certas, sem drop ao quebrar.
+- [x] 1.1 Gerador `tools/gerar_plantacoes.py`: saída por argumento (`--saida`), namespace `ccclient`, sem apagar a pasta inteira, `"render_type": "minecraft:cutout"` nos modelos, blockstate com `agua` e `visual` mínimos (só o trigo agora, os outros crops entram na parte 4). Teste: rodar o gerador e conferir os JSON válidos com um script.
+- [x] 1.2 Teste que falha: `Avanco.avancar(planta, de, ate)` com relógio falso: sem água não cresce; 600 s de `growth_time` leva do estágio 0 ao 2; tempo negativo vira 0; catch-up limitado a 7 dias.
+- [x] 1.3 Implementar `Planta`, `Relogio` (com acumulado de servidor desligado) e `Avanco`; testes verdes.
+- [x] 1.4 Teste que falha: leitor do `crops/wheat.json` com erros acumulados (campo faltando, número negativo); implementar `config/Crop.kt`.
+- [x] 1.5 ccclient: registrar o bloco `ccclient:wheat`, o item de semente e o de colheita, o BlockEntity; `GardensGateway` com defaults vazios. Build do ccclient (`checkClientJar`, `checkServerSafe`).
+- [x] 1.6 Anti-automação no `CropBlock`: sem empurrar, sem água, sem drop; o bloco chama o Gateway no clique.
+- [x] 1.7 Gardens: `GatewayGardens` valida enxada, terra arada, espaço acima (`precisa_espaco_acima`), dono; planta e colhe; `IndicePlantas` (SavedData) por dono.
+- [x] 1.8 `scheduleTick` para a próxima transição; `onLoad` faz catch-up.
+- [x] 1.9 Teste manual no servidor de teste (`runServer`): plantar, esperar, reiniciar o servidor no meio, colher; conferir `custom_data` do item.
+- [x] 1.10 Teste no cliente real (Craftmoba): plantas aparecem, colisão e luz certas, sem drop ao quebrar.
 
 **Dono vê:** o trigo crescendo e sendo colhido.
 
