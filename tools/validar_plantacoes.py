@@ -21,7 +21,12 @@ def validar(saida, crops):
         bs = ler(os.path.join(raiz, "blockstates", cid + ".json"))
         if bs is not None:
             variantes = bs.get("variants", {})
-            for age, agua, gigante, visual in itertools.product(range(3), ("ok", "baixa", "seca"), ("false", "true"), ("normal", "dourado", "estranho")):
+            if "multipart" in bs:
+                for parte in bs["multipart"]:
+                    rel = ref(parte["apply"]["model"], f"blockstate {cid}")
+                    if not os.path.exists(os.path.join(raiz, "models", rel + ".json")): erros.append(f"blockstate {cid}: modelo ausente {rel}")
+                variantes = {}
+            for age, agua, gigante, visual in ([] if "multipart" in bs else itertools.product(range(3), ("ok", "baixa", "seca"), ("false", "true"), ("normal", "dourado", "estranho"))):
                 if not any(all(kv in {f"age={age}", f"agua={agua}", f"gigante={gigante}", f"visual={visual}"} for kv in k.split(",")) for k in variantes):
                     erros.append(f"blockstate {cid}: estado sem modelo age={age},agua={agua},gigante={gigante},visual={visual}")
             for k, v in variantes.items():

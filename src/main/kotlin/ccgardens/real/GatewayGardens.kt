@@ -213,17 +213,6 @@ class GatewayGardens(
         return InteractionResult.SUCCESS
     }
 
-    /** O "!" das flores: particulas em cima de cada flor madura com polen pronto (provisorio ate o `!` do ccclient). */
-    private fun sinalizarPolen(level: ServerLevel, pos: BlockPos) {
-        val cfgF = flores()
-        if (cfgF.flores.isEmpty()) return
-        val p = PlantaNbt.ler((level.getBlockEntity(pos) as? CropBlockEntity)?.dados ?: return) ?: return
-        val def = cfgF.flores[p.crop] ?: return
-        val cfg = crops()[p.crop] ?: return
-        if (Avanco.estagio(p, regrasDe(cfg, p)) < 2 || !ccgardens.flores.Polinizacao.polenPronto(p, def, relogio.agora(), true)) return
-        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.x + 0.5, pos.y + 1.1, pos.z + 0.5, 1, 0.1, 0.1, 0.1, 0.0)
-    }
-
     /** Anota a colheita no Index do jogador; mutacao nova na colecao rende XP de descoberta e um aviso. */
     private fun registrarIndex(player: ServerPlayer, crop: String, mutacoes: Set<String>) {
         val novas = indices.estado.registrar(player.uuid, crop, mutacoes)
@@ -405,7 +394,7 @@ class GatewayGardens(
             val bp = BlockPos.of(p.pos)
             if (!nivel.isLoaded(bp)) continue
             val estado = nivel.getBlockState(bp)
-            if (estado.block is CropBlock) { tick(nivel, bp, estado); sinalizarPolen(nivel, bp) }
+            if (estado.block is CropBlock) tick(nivel, bp, estado)
         }
     }
 
@@ -571,8 +560,9 @@ class GatewayGardens(
         val agua = when (Hidratacao.exibicao(nivel)) { NivelAgua.OK -> Agua.OK; NivelAgua.BAIXA -> Agua.BAIXA; NivelAgua.SECA -> Agua.SECA }
         val ap = Mutacoes.aparencia(planta.mutacoes, mapaMut())
         val visual = when (ap.visual) { VisualMut.NENHUM -> Visual.NORMAL; VisualMut.DOURADO -> Visual.DOURADO; VisualMut.ESTRANHO -> Visual.ESTRANHO }
-        if (estagio != state.getValue(CropBlock.AGE) || agua != state.getValue(CropBlock.AGUA) || ap.gigante != state.getValue(CropBlock.GIGANTE) || visual != state.getValue(CropBlock.VISUAL))
-            level.setBlock(pos, state.setValue(CropBlock.AGE, estagio).setValue(CropBlock.AGUA, agua).setValue(CropBlock.GIGANTE, ap.gigante).setValue(CropBlock.VISUAL, visual), 3)
+        val polen = flores().flores[planta.crop]?.let { ccgardens.flores.Polinizacao.polenPronto(planta, it, agora, estagio >= 2) } ?: false
+        if (estagio != state.getValue(CropBlock.AGE) || agua != state.getValue(CropBlock.AGUA) || ap.gigante != state.getValue(CropBlock.GIGANTE) || visual != state.getValue(CropBlock.VISUAL) || polen != state.getValue(CropBlock.POLEN))
+            level.setBlock(pos, state.setValue(CropBlock.AGE, estagio).setValue(CropBlock.AGUA, agua).setValue(CropBlock.GIGANTE, ap.gigante).setValue(CropBlock.VISUAL, visual).setValue(CropBlock.POLEN, polen), 3)
         // o solo escurece com a agua (o farmland vanilla mostra a umidade de 0 a 7)
         val solo = level.getBlockState(pos.below())
         if (solo.`is`(Blocks.FARMLAND)) {

@@ -59,12 +59,37 @@ def modelo_gigante(tex):
     return {"render_type": "minecraft:cutout", "textures": {"cross": f"{NS}:block/{tex}", "particle": f"{NS}:block/{tex}"},
             "elements": [plano(0, -4, 20, 8, 8), {**plano(0, 8, 8, -4, 20), "faces": {"east": {"uv": [0, 0, 16, 16], "texture": "#cross"}, "west": {"uv": [0, 0, 16, 16], "texture": "#cross"}}}]}
 
+def marca_polen():
+    """O `!` amarelo que aparece em cima da flor com polen pronto (texturas e os dois modelos, normal e gigante)."""
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); px = im.load()
+    def corpo(x, y):
+        px[x, y] = (255, 214, 40, 255)
+    for y in range(1, 10):
+        for x in (7, 8): corpo(x, y)
+    for y in (12, 13):
+        for x in (7, 8): corpo(x, y)
+    contorno = []
+    for y in range(0, 15):
+        for x in range(6, 10):
+            if px[x, y][3] == 0 and any(0 <= x+dx < 16 and 0 <= y+dy < 16 and px[x+dx, y+dy][3] for dx, dy in ((1,0),(-1,0),(0,1),(0,-1))): contorno.append((x, y))
+    for x, y in contorno: px[x, y] = (120, 70, 0, 255)
+    return im
+
+def modelo_marca(y0, y1, meia):
+    f = lambda: {"uv": [0, 0, 16, 16], "texture": "#m"}
+    return {"render_type": "minecraft:cutout", "textures": {"m": f"{NS}:block/pollen_mark", "particle": f"{NS}:block/pollen_mark"},
+            "elements": [{"from": [8 - meia, y0, 8], "to": [8 + meia, y1, 8], "shade": False, "faces": {"north": f(), "south": f()}},
+                         {"from": [8, y0, 8 - meia], "to": [8, y1, 8 + meia], "shade": False, "faces": {"east": f(), "west": f()}}]}
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--saida", required=True)
     a = ap.parse_args()
     raiz = os.path.join(a.saida, "assets", NS)
     tex, mod, bst, itm, lang = (os.path.join(raiz, d) for d in ("textures/block", "models/block", "blockstates", "models/item", "lang"))
     for d in (tex, mod, bst, itm): os.makedirs(d, exist_ok=True)
+    marca_polen().save(os.path.join(tex, "pollen_mark.png"))
+    escrever(os.path.join(mod, "pollen_mark.json"), modelo_marca(15, 23, 4))
+    escrever(os.path.join(mod, "pollen_mark_giant.json"), modelo_marca(24, 32, 4))
     for cid, pt, en, cor, icone in FLORES:
         imgs = [pintar(cor, s) for s in range(3)]
         for s, im in enumerate(imgs): im.save(os.path.join(tex, f"{cid}_stage{s}.png"))
@@ -74,12 +99,14 @@ def main():
         for suf, t in (("", f"{cid}_stage2"), ("_gold", f"{cid}_gold"), ("_strange", f"{cid}_strange")):
             escrever(os.path.join(mod, f"{cid}_stage2{suf}.json"), modelo_cruz(t))
             escrever(os.path.join(mod, f"{cid}_giant{suf}.json"), modelo_gigante(t))
-        v = {"age=0": {"model": f"{NS}:block/{cid}_stage0"}, "age=1": {"model": f"{NS}:block/{cid}_stage1"}}
+        partes = [{"when": {"age": "0"}, "apply": {"model": f"{NS}:block/{cid}_stage0"}}, {"when": {"age": "1"}, "apply": {"model": f"{NS}:block/{cid}_stage1"}}]
         for gig in ("false", "true"):
             for vis in ("normal", "dourado", "estranho"):
                 base = f"{cid}_giant" if gig == "true" else f"{cid}_stage2"
-                v[f"age=2,gigante={gig},visual={vis}"] = {"model": f"{NS}:block/{base}" + {"dourado": "_gold", "estranho": "_strange"}.get(vis, "")}
-        escrever(os.path.join(bst, f"{cid}.json"), {"variants": v})
+                partes.append({"when": {"age": "2", "gigante": gig, "visual": vis}, "apply": {"model": f"{NS}:block/{base}" + {"dourado": "_gold", "estranho": "_strange"}.get(vis, "")}})
+        partes.append({"when": {"polen": "true", "age": "2", "gigante": "false"}, "apply": {"model": f"{NS}:block/pollen_mark"}})
+        partes.append({"when": {"polen": "true", "age": "2", "gigante": "true"}, "apply": {"model": f"{NS}:block/pollen_mark_giant"}})
+        escrever(os.path.join(bst, f"{cid}.json"), {"multipart": partes})
         escrever(os.path.join(itm, f"{cid}_seeds.json"), {"parent": "minecraft:item/generated", "textures": {"layer0": "minecraft:item/beetroot_seeds"}})
         escrever(os.path.join(itm, f"{cid}_harvest.json"), {"parent": "minecraft:item/generated", "textures": {"layer0": f"minecraft:item/{icone}"}})
     for idioma, i in (("pt_br", 1), ("en_us", 2)):
