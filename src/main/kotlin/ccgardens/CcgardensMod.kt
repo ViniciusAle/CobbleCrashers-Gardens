@@ -65,6 +65,7 @@ class CcgardensMod {
         NeoForge.EVENT_BUS.addListener<BlockEvent.BreakEvent> { quebrar(it) }
         NeoForge.EVENT_BUS.addListener<PlayerEvent.PlayerLoggedInEvent> { e ->
             val p = e.entity as? ServerPlayer ?: return@addListener
+            gateway?.enviarEventos(p)
             venda?.retirarAvisos(p.uuid)?.forEach { p.sendSystemMessage(Component.literal(it)) }
         }
         LOGGER.info("ccgardens carregado")

@@ -283,6 +283,7 @@ class GatewayGardens(
         val ativos = eventosAtivos(server)
         if (ativos != ativosAntes) {
             ativosAntes = ativos
+            ccclient.net.GardenNet.eventsAll(listaEventos(ativos))
             historico.historico.atualizar(relogio.agora(), ativos)
             historico.historico.podar(relogio.agora() - 7L * 24 * 3600 * 1000)
             historico.setDirty()
@@ -351,6 +352,13 @@ class GatewayGardens(
         val s = n.situacao(perfis.perfis.xp(jogador))
         return ResumoJardim(s.nivel, s.xpNoNivel, s.xpParaProximo ?: 0L, indice.indice.contar(jogador), n.limite(s.nivel))
     }
+
+    /** Os eventos ativos no formato do HUD do cliente. */
+    fun listaEventos(ativos: Set<String>): List<ccclient.api.gardens.GardenEvent> =
+        mut().eventos.eventos.filter { it.id in ativos }.take(ccclient.api.gardens.GardenLimits.EVENTS)
+            .map { ccclient.api.gardens.GardenEvent(it.id.take(32), it.nome.take(64), it.tipo.json) }
+
+    fun enviarEventos(p: ServerPlayer) = ccclient.net.GardenNet.events(p, listaEventos(ativosAntes))
 
     /** O holograma de [pos] para [player]: null se nao e planta, esta longe ou o mundo nao esta carregado. */
     fun descrever(player: ServerPlayer, pos: BlockPos): List<String>? {
