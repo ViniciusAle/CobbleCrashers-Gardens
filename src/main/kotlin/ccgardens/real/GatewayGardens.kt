@@ -128,6 +128,21 @@ class GatewayGardens(
         agendar(level, pos, bloco, nova, cfg)
     }
 
+    /**
+     * Rede de seguranca: uma vez por segundo passa por todas as plantas do indice que estao em chunk carregado e roda o
+     * mesmo `tick`. Assim o crescimento nao depende de um unico tick agendado (que o jogo descarta se ja houver outro no mesmo
+     * bloco ou se o chunk mexer). O tempo continua vindo de timestamp; isto so garante que alguem olhe a planta.
+     */
+    fun varrer(server: net.minecraft.server.MinecraftServer) {
+        for ((_, p) in indice.indice.entradas()) {
+            val nivel = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, net.minecraft.resources.ResourceLocation.parse(p.dimensao))) ?: continue
+            val bp = BlockPos.of(p.pos)
+            if (!nivel.isLoaded(bp)) continue
+            val estado = nivel.getBlockState(bp)
+            if (estado.block is CropBlock) tick(nivel, bp, estado)
+        }
+    }
+
     override fun removed(level: ServerLevel, pos: BlockPos) {
         if (indice.indice.remover(pos(level, pos)) != null) indice.setDirty()
     }
