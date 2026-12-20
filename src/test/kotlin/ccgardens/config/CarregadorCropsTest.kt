@@ -48,4 +48,19 @@ class CarregadorCropsTest {
         assertEquals(20, r.geral.regadorCapacidade)
         assertTrue(r.erros.any { it.contains("geral.json") })
     }
+
+    @Test fun criaOsNiveisDeExemploEOsLe() {
+        val raiz = Files.createTempDirectory("jardinagem")
+        val r = CarregadorCrops.carregar(raiz)
+        assertEquals(20, r.niveis.tabela.size)
+        assertTrue(raiz.resolve("niveis.json").readText().contains("limite_plantas"))
+    }
+
+    @Test fun niveisInvalidosCaemNoPadraoEVaoParaOsErros() {
+        val raiz = Files.createTempDirectory("jardinagem")
+        raiz.resolve("niveis.json").writeText("""{"niveis": []}""")
+        val r = CarregadorCrops.carregar(raiz)
+        assertEquals(20, r.niveis.tabela.size)
+        assertTrue(r.erros.any { it.contains("niveis.json") })
+    }
 }

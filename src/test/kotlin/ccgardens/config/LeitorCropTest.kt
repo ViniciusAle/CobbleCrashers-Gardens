@@ -70,4 +70,10 @@ class LeitorCropTest {
         assertTrue(r.crop!!.precisaAgua, "o trigo precisa de agua (parte 2)")
         assertTrue(r.crop!!.precisaEspacoAcima, "trigo e alto")
     }
+
+    @Test fun xpDaColheitaTemPadraoEValida() {
+        assertEquals(10L, assertNotNull(LeitorCrop.ler("wheat", """{"growth_time_seconds": 60, "precisa_espaco_acima": false}""", arquivo).crop).xpColheita)
+        assertEquals(25L, assertNotNull(LeitorCrop.ler("wheat", """{"growth_time_seconds": 60, "precisa_espaco_acima": false, "xp_colheita": 25}""", arquivo).crop).xpColheita)
+        assertNull(LeitorCrop.ler("wheat", """{"growth_time_seconds": 60, "precisa_espaco_acima": false, "xp_colheita": 0}""", arquivo).crop)
+    }
 }

@@ -12,6 +12,7 @@ data class Crop(
     val duracaoAguaMs: Long,
     val precisaAgua: Boolean,
     val precisaEspacoAcima: Boolean,
+    val xpColheita: Long = 10,
 ) {
     fun regras() = RegrasCrescimento(crescimentoMs = crescimentoMs, exigeAgua = precisaAgua, duracaoAguaMs = duracaoAguaMs)
 }
@@ -26,7 +27,8 @@ object Exemplos {
   "growth_time_seconds": 600,
   "water_duration_seconds": 1800,
   "precisa_agua": true,
-  "precisa_espaco_acima": true
+  "precisa_espaco_acima": true,
+  "xp_colheita": 10
 }
 """.trimStart()
 }
@@ -74,7 +76,8 @@ object LeitorCrop {
         val agua = numeroPositivo("water_duration_seconds", false, PADRAO_AGUA_S)
         val precisaAgua = booleano("precisa_agua", false, false)
         val espaco = booleano("precisa_espaco_acima", true, false)
+        val xp = numeroPositivo("xp_colheita", false, 10)
         if (erros.isNotEmpty()) return ResultadoCrop(null, erros)
-        return ResultadoCrop(Crop(id, crescimento!! * 1000, agua!! * 1000, precisaAgua!!, espaco!!), emptyList())
+        return ResultadoCrop(Crop(id, crescimento!! * 1000, agua!! * 1000, precisaAgua!!, espaco!!, xp!!), emptyList())
     }
 }

@@ -7,7 +7,10 @@ import ccgardens.config.CarregadorCrops
 import ccgardens.config.Crop
 import ccgardens.config.Geral
 import ccgardens.nucleo.Relogio
+import ccgardens.comando.ComandoJardinagem
+import ccgardens.nucleo.Niveis
 import ccgardens.real.GatewayGardens
+import ccgardens.real.PerfisSalvo
 import ccgardens.real.IndiceSalvo
 import ccgardens.real.PlantaNbt
 import ccgardens.real.RelogioSalvo
@@ -18,6 +21,7 @@ import net.minecraft.server.level.ServerPlayer
 import net.neoforged.fml.common.Mod
 import net.neoforged.fml.loading.FMLPaths
 import net.neoforged.neoforge.common.NeoForge
+import net.neoforged.neoforge.event.RegisterCommandsEvent
 import net.neoforged.neoforge.event.level.BlockEvent
 import net.neoforged.neoforge.event.server.ServerStartingEvent
 import net.neoforged.neoforge.event.server.ServerStoppedEvent
@@ -35,14 +39,17 @@ class CcgardensMod {
 
     @Volatile private var crops: Map<String, Crop> = emptyMap()
     @Volatile private var geral: Geral = Geral()
+    @Volatile private var niveis: Niveis = Niveis.padrao()
+    @Volatile private var gateway: GatewayGardens? = null
     @Volatile private var relogio: Relogio? = null
     @Volatile private var relogioSalvo: RelogioSalvo? = null
 
     init {
         NeoForge.EVENT_BUS.addListener<ServerStartingEvent> { iniciar(it.server) }
         NeoForge.EVENT_BUS.addListener<ServerStoppingEvent> { batida() }
-        NeoForge.EVENT_BUS.addListener<ServerStoppedEvent> { relogio = null; relogioSalvo = null; GardensGateway.current = object : GardensGateway {} }
+        NeoForge.EVENT_BUS.addListener<ServerStoppedEvent> { relogio = null; relogioSalvo = null; gateway = null; GardensGateway.current = object : GardensGateway {} }
         NeoForge.EVENT_BUS.addListener<ServerTickEvent.Post> { if (it.server.tickCount % 1200 == 0) batida() }
+        NeoForge.EVENT_BUS.addListener<RegisterCommandsEvent> { ComandoJardinagem { gateway }.registrar(it.dispatcher) }
         NeoForge.EVENT_BUS.addListener<BlockEvent.BreakEvent> { quebrar(it) }
         LOGGER.info("ccgardens carregado")
     }
@@ -53,6 +60,7 @@ class CcgardensMod {
         lidos.erros.forEach { LOGGER.error("config invalida: {}", it) }
         crops = lidos.crops
         geral = lidos.geral
+        niveis = lidos.niveis
         LOGGER.info("crops carregados: {}", crops.keys)
 
         val armazem = server.overworld().dataStorage
@@ -64,7 +72,10 @@ class CcgardensMod {
         batida()
 
         val indice = armazem.computeIfAbsent(IndiceSalvo.FABRICA, IndiceSalvo.NOME)
-        GardensGateway.current = GatewayGardens({ crops }, { geral }, r, indice)
+        val perfis = armazem.computeIfAbsent(PerfisSalvo.FABRICA, PerfisSalvo.NOME)
+        val g = GatewayGardens({ crops }, { geral }, { niveis }, perfis, r, indice)
+        gateway = g
+        GardensGateway.current = g
     }
 
     private fun batida() {

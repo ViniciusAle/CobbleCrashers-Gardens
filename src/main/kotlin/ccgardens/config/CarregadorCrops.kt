@@ -1,10 +1,11 @@
 package ccgardens.config
 
+import ccgardens.nucleo.Niveis
 import java.nio.file.Files
 import java.nio.file.Path
 
 /** Os crops lidos e os erros de todos os arquivos juntos. */
-data class CropsCarregados(val crops: Map<String, Crop>, val geral: Geral, val erros: List<String>)
+data class CropsCarregados(val crops: Map<String, Crop>, val geral: Geral, val niveis: Niveis, val erros: List<String>)
 
 /** Le a config do jardim: `geral.json` e os arquivos json de `crops/`. Cria os exemplos que faltarem. Config invalido nao e aplicado (o geral cai nos padroes). */
 object CarregadorCrops {
@@ -25,6 +26,10 @@ object CarregadorCrops {
         if (!Files.exists(arqGeral)) Files.writeString(arqGeral, Exemplos.GERAL_JSON)
         val rg = try { LeitorGeral.ler(Files.readString(arqGeral), "geral.json") } catch (e: Exception) { ResultadoGeral(null, listOf("geral.json: nao consegui ler (${e.message})")) }
         erros += rg.erros
-        return CropsCarregados(crops, rg.geral ?: Geral(), erros)
+        val arqNiveis = raiz.resolve("niveis.json")
+        if (!Files.exists(arqNiveis)) Files.writeString(arqNiveis, Exemplos.NIVEIS_JSON)
+        val rn = try { LeitorNiveis.ler(Files.readString(arqNiveis), "niveis.json") } catch (e: Exception) { ResultadoNiveis(null, listOf("niveis.json: nao consegui ler (${e.message})")) }
+        erros += rn.erros
+        return CropsCarregados(crops, rg.geral ?: Geral(), rn.niveis ?: Niveis.padrao(), erros)
     }
 }

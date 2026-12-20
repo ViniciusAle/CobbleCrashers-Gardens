@@ -11,6 +11,8 @@ import ccgardens.nucleo.Avanco
 import ccgardens.nucleo.EstadoAjuda
 import ccgardens.nucleo.Hidratacao
 import ccgardens.nucleo.NivelAgua
+import ccgardens.nucleo.Niveis
+import ccgardens.nucleo.Estrelas
 import ccgardens.nucleo.Planta
 import ccgardens.nucleo.PosicaoPlanta
 import ccgardens.nucleo.Relogio
@@ -22,6 +24,7 @@ import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResult
+import java.util.UUID
 import net.minecraft.world.item.HoeItem
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.component.CustomData
@@ -44,6 +47,8 @@ import net.neoforged.neoforge.common.util.FakePlayer
 class GatewayGardens(
     private val crops: () -> Map<String, Crop>,
     private val geral: () -> Geral,
+    private val niveis: () -> Niveis,
+    private val perfis: PerfisSalvo,
     private val relogio: Relogio,
     private val indice: IndiceSalvo,
 ) : GardensGateway {
@@ -60,7 +65,8 @@ class GatewayGardens(
         if (cfg.precisaEspacoAcima && !level.getBlockState(onde.above()).isAir) return negar(player, "Esta planta é alta: deixe o bloco de cima livre.")
         if (!player.mayInteract(level, clicked) || !player.mayUseItemAt(onde, face, player.getItemInHand(hand))) return InteractionResult.FAIL
         podarIndice(level, player)
-        if (!indice.indice.temVaga(player.uuid, LIMITE_INICIAL)) return negar(player, "Você já tem $LIMITE_INICIAL plantas ativas.")
+        val limite = niveis().limite(nivelDe(player.uuid))
+        if (!indice.indice.temVaga(player.uuid, limite)) return negar(player, "Você já tem $limite plantas ativas (limite do seu nível).")
 
         val bloco = GardensRegistry.CROP_BLOCKS[cfg.id]?.get() ?: return negar(player, "Planta desconhecida: ${cfg.id}.")
         level.setBlock(onde, bloco.defaultBlockState(), 3)
@@ -89,13 +95,19 @@ class GatewayGardens(
         val colheita = GardensRegistry.HARVESTS[cfg.id]?.get() ?: return InteractionResult.FAIL
         val item = ItemStack(colheita)
         if (player.inventory.getSlotWithRemainingSpace(item) < 0 && player.inventory.freeSlot < 0) return negar(player, "Inventário cheio.")
+        val nivelAntes = nivelDe(player.uuid)
+        val estrelas = Estrelas.sortear(nivelAntes, niveis().estrelas, level.random.nextDouble())
         item.set(DataComponents.CUSTOM_DATA, CustomData.of(CompoundTag().apply {
-            putString("crop", cfg.id); putInt("estrelas", 1); put("mutacoes", net.minecraft.nbt.ListTag())
+            putString("crop", cfg.id); putInt("estrelas", estrelas); put("mutacoes", net.minecraft.nbt.ListTag())
         }))
         item.set(DataComponents.ITEM_NAME, Component.literal(nome(cfg.id)))
-        item.set(DataComponents.LORE, ItemLore(listOf(Component.literal("Colheita - 1 estrela"))))
+        item.set(DataComponents.LORE, ItemLore(listOf(Component.literal("Qualidade: " + "★".repeat(estrelas)))))
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3) // onRemove -> removed(): tira do indice
         player.inventory.add(item)
+        val xp = cfg.xpColheita * estrelas
+        val r = perfis.perfis.adicionarXp(player.uuid, xp, niveis()); perfis.setDirty()
+        val msg = if (r.nivelDepois > r.nivelAntes) "+$xp XP. Você subiu para o nível ${r.nivelDepois}! Limite: ${niveis().limite(r.nivelDepois)} plantas." else "+$xp XP"
+        player.displayClientMessage(Component.literal(msg), true)
         return InteractionResult.SUCCESS
     }
 
@@ -134,7 +146,7 @@ class GatewayGardens(
         val antes = Hidratacao.nivel(planta.aguaAte, agora, cfg.duracaoAguaMs)
         if (antes >= Hidratacao.MAXIMO) return negar(player, "Esta planta já está bem regada.")
 
-        val ajuda = Ajuda.registrar(EstadoAjuda(planta.ajudantes, planta.bonusAjuda), planta.dono, player.uuid, antes, NIVEL_PROVISORIO, geral().regrasAjuda())
+        val ajuda = Ajuda.registrar(EstadoAjuda(planta.ajudantes, planta.bonusAjuda), planta.dono, player.uuid, antes, nivelDe(player.uuid), geral().regrasAjuda())
         val nova = Hidratacao.regar(planta, agora, cfg.duracaoAguaMs).copy(ajudantes = ajuda.ajudantes, bonusAjuda = ajuda.bonus)
         be.dados = PlantaNbt.escrever(nova)
         if (!player.isCreative) guardarCarga(lata, carga - 1, geral().regadorCapacidade)
@@ -159,6 +171,39 @@ class GatewayGardens(
         level.playSound(null, source, SoundEvents.BUCKET_FILL, SoundSource.PLAYERS, 0.8f, 1.2f)
         return InteractionResult.SUCCESS
     }
+
+    // --- perfil e manutencao
+    fun nivelDe(jogador: UUID): Int = niveis().situacao(perfis.perfis.xp(jogador)).nivel
+
+    /** As linhas do `/jardinagem perfil`. */
+    fun perfilTexto(jogador: UUID): List<String> {
+        val n = niveis()
+        val s = n.situacao(perfis.perfis.xp(jogador))
+        val (c2, c3) = Estrelas.chances(s.nivel, n.estrelas)
+        val linhas = mutableListOf<String>()
+        linhas += "Nível ${s.nivel}" + (s.xpParaProximo?.let { " - ${s.xpNoNivel}/$it XP" } ?: " (máximo)")
+        linhas += "Plantas ativas: ${indice.indice.contar(jogador)}/${n.limite(s.nivel)}"
+        linhas += "Chance de 2 estrelas: ${"%.1f".format(c2 * 100)}%   3 estrelas: ${"%.1f".format(c3 * 100)}%"
+        s.xpParaProximo?.let { linhas += "Próximo nível (${s.nivel + 1}): limite de ${n.limite(s.nivel + 1)} plantas" }
+        return linhas
+    }
+
+    /** Confere o indice de [jogador] com o mundo: tira o que sumiu (so em chunk carregado). Devolve um resumo. */
+    fun recontar(server: net.minecraft.server.MinecraftServer, jogador: UUID): String {
+        var removidas = 0; var descarregadas = 0
+        for (p in indice.indice.posicoes(jogador)) {
+            val nivel = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, net.minecraft.resources.ResourceLocation.parse(p.dimensao)))
+            val bp = BlockPos.of(p.pos)
+            if (nivel == null) { indice.indice.remover(p); removidas++; continue }
+            if (!nivel.isLoaded(bp)) { descarregadas++; continue }
+            val dono = (nivel.getBlockEntity(bp) as? CropBlockEntity)?.let { PlantaNbt.ler(it.dados)?.dono }
+            if (nivel.getBlockState(bp).block !is CropBlock || dono != jogador) { indice.indice.remover(p); removidas++ }
+        }
+        indice.setDirty()
+        return "Plantas ativas: ${indice.indice.contar(jogador)} ($removidas removidas do índice, $descarregadas em chunks descarregados, não conferidas)."
+    }
+
+    fun darXp(jogador: UUID, xp: Long) { perfis.perfis.adicionarXp(jogador, xp, niveis()); perfis.setDirty() }
 
     // --- apoio
     private fun cargaDe(lata: ItemStack): Int = lata.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getInt("agua")
@@ -209,11 +254,5 @@ class GatewayGardens(
 
     private fun nome(id: String) = when (id) { "wheat" -> "Trigo"; else -> id }
 
-    companion object {
-        /** Limite de plantas ativas ate a parte 3 (niveis) trazer a tabela por nivel: o nivel 1 do GDD. */
-        const val LIMITE_INICIAL = 5
 
-        /** Nivel do jogador ate a parte 3 (niveis) existir: o minimo para a ajuda dos vizinhos valer. */
-        const val NIVEL_PROVISORIO = 3
-    }
 }
