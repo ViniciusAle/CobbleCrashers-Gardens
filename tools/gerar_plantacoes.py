@@ -208,12 +208,12 @@ def fan(M, rng, x, z, sprites, n, y0=GY+1.5, tilts=(22.5, 45), yaws=1):
 
 def blockstate(cid):
     """`age` escolhe o estagio; no estagio maduro (2) `gigante` e `visual` escolhem a variante. Agua nao muda o modelo.
-    Chaves completas no estagio 2 (uma so casa cada estado). O visual `estranho` usa o modelo normal ate a parte 6."""
+    Chaves completas no estagio 2 (uma so casa cada estado)."""
     v = {"age=0": {"model": f"{NS}:block/{cid}_stage0"}, "age=1": {"model": f"{NS}:block/{cid}_stage1"}}
     for gig in ("false", "true"):
         for vis in ("normal", "dourado", "estranho"):
             base = f"{cid}_giant" if gig == "true" else f"{cid}_stage2"
-            nome = base + "_gold" if vis == "dourado" else base
+            nome = base + {"dourado": "_gold", "estranho": "_strange"}.get(vis, "")
             v[f"age=2,gigante={gig},visual={vis}"] = {"model": f"{NS}:block/{nome}"}
     with open(os.path.join(BST, f"{cid}.json"), "w", encoding="utf-8") as f: json.dump({"variants": v}, f, indent=2)
 
@@ -230,11 +230,30 @@ def dourar(im):
             px[x, y] = tuple(int(lo[i] + (hi[i]-lo[i]) * l) for i in range(3)) + (a,)
     return out
 
+COR_ESTRANHA = (150, 70, 200)   # a cor global do Estranho (a mesma para todas as plantas); parametro --cor-estranha
+
+def estranhar(im, cor=None):
+    """Mesma imagem com a luminancia mapeada numa rampa da cor global (escuro, a cor, claro)."""
+    cor = cor or COR_ESTRANHA
+    out = im.copy(); px = out.load()
+    lo = tuple(int(c * 0.25) for c in cor); hi = tuple(min(255, int(c + (255 - c) * 0.65)) for c in cor)
+    for y in range(out.height):
+        for x in range(out.width):
+            r, g, b, a = px[x, y]
+            if a == 0: continue
+            l = min(1.0, ((0.299*r + 0.587*g + 0.114*b) / 255.0) ** 0.85 * 1.1)
+            if l < 0.5: c = tuple(int(lo[i] + (cor[i]-lo[i]) * (l / 0.5)) for i in range(3))
+            else: c = tuple(int(cor[i] + (hi[i]-cor[i]) * ((l - 0.5) / 0.5)) for i in range(3))
+            px[x, y] = c + (a,)
+    return out
+
 def variantes_douradas(cid, atlas_im):
-    dourar(atlas_im).save(os.path.join(TEX, f"{cid}_gold.png"))
-    for nome in (f"{cid}_stage2", f"{cid}_giant"):
-        with open(os.path.join(MOD, nome + ".json"), encoding="utf-8") as f: txt = f.read()
-        with open(os.path.join(MOD, nome + "_gold.json"), "w", encoding="utf-8") as f: f.write(txt.replace(f"{NS}:block/{cid}\"", f"{NS}:block/{cid}_gold\""))
+    """Dourado e Estranho: a mesma textura recolorida e os modelos maduros (normal e gigante) apontando para ela."""
+    for sufixo, tingir in (("gold", dourar), ("strange", estranhar)):
+        tingir(atlas_im).save(os.path.join(TEX, f"{cid}_{sufixo}.png"))
+        for nome in (f"{cid}_stage2", f"{cid}_giant"):
+            with open(os.path.join(MOD, nome + ".json"), encoding="utf-8") as f: txt = f.read()
+            with open(os.path.join(MOD, f"{nome}_{sufixo}.json"), "w", encoding="utf-8") as f: f.write(txt.replace(f"{NS}:block/{cid}\"", f"{NS}:block/{cid}_{sufixo}\""))
 
 # Texturas provisorias dos itens (vanilla) ate o dono fornecer a arte; so o trigo por enquanto.
 ITEM_TEX = {
@@ -732,7 +751,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Gera modelos, texturas e blockstates das plantacoes.")
     ap.add_argument("--saida", required=True, help="raiz de recursos do ccclient (contem assets/)")
     ap.add_argument("--crops", default="wheat,rye,carrot,parsnip,radish,beetroot,potato,strawberry,blueberry,cranberry", help="lista separada por virgula (padrao: os 10)")
+    ap.add_argument("--cor-estranha", default="9646C8", help="cor global do visual Estranho, em hexadecimal RRGGBB")
     args = ap.parse_args(argv)
+    global COR_ESTRANHA
+    COR_ESTRANHA = tuple(int(args.cor_estranha[i:i+2], 16) for i in (0, 2, 4))
     configurar(args.saida)
     order = ['wheat','rye','carrot','parsnip','radish','beetroot','potato','strawberry','blueberry','cranberry']
     pedidos = [c.strip() for c in args.crops.split(",") if c.strip()]

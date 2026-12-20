@@ -53,40 +53,40 @@ class MutacaoTest {
 
     // ---- rolagens
     @Test fun semTempoDecorridoNaoRola() {
-        val r = Mutacoes.rolar(planta(rolagem = 1000 * s), 1030 * s, regras, HistoricoEventos(), nada, acerta)
+        val r = Mutacoes.rolar(planta(rolagem = 1000 * s), 1030 * s, regras, HistoricoEventos(), nada, sorteio = acerta)
         assertEquals(emptySet(), r.novas); assertEquals(1000 * s, r.ultimaRolagem)
     }
 
     @Test fun mutacaoDeTempoRolaUmaVezPorIntervalo() {
-        val r = Mutacoes.rolar(planta(), 60 * s, regras, HistoricoEventos(), nada, acerta)
+        val r = Mutacoes.rolar(planta(), 60 * s, regras, HistoricoEventos(), nada, sorteio = acerta)
         assertEquals(setOf("dourado", "gigantesco"), r.novas)
         assertEquals(60 * s, r.ultimaRolagem)
     }
 
     @Test fun errandoOSorteioNaoGanhaNada() {
-        assertEquals(emptySet(), Mutacoes.rolar(planta(), 600 * s, regras, HistoricoEventos(), nada, erra).novas)
+        assertEquals(emptySet(), Mutacoes.rolar(planta(), 600 * s, regras, HistoricoEventos(), nada, sorteio = erra).novas)
     }
 
     @Test fun mutacaoDeEventoSoRolaComEventoAtivoNaJanela() {
         val h = HistoricoEventos()
-        assertFalse("chuvosa" in Mutacoes.rolar(planta(), 600 * s, regras, h, nada, acerta).novas)
+        assertFalse("chuvosa" in Mutacoes.rolar(planta(), 600 * s, regras, h, nada, sorteio = acerta).novas)
         h.abrir("rain", 0); h.fechar("rain", 600 * s)
-        assertTrue("chuvosa" in Mutacoes.rolar(planta(), 600 * s, regras, h, nada, acerta).novas)
+        assertTrue("chuvosa" in Mutacoes.rolar(planta(), 600 * s, regras, h, nada, sorteio = acerta).novas)
     }
 
     @Test fun eventoCurtoDemaisNaoCompletaUmIntervalo() {
         val h = HistoricoEventos(); h.abrir("rain", 0); h.fechar("rain", 30 * s)
-        assertFalse("chuvosa" in Mutacoes.rolar(planta(), 600 * s, regras, h, nada, acerta).novas)
+        assertFalse("chuvosa" in Mutacoes.rolar(planta(), 600 * s, regras, h, nada, sorteio = acerta).novas)
     }
 
     @Test fun soContaOTempoComAgua() {
         // a agua acabou em 30 s: nao completa um intervalo de 60 s
-        val r = Mutacoes.rolar(planta(aguaAte = 30 * s), 600 * s, regras, HistoricoEventos(), nada, acerta)
+        val r = Mutacoes.rolar(planta(aguaAte = 30 * s), 600 * s, regras, HistoricoEventos(), nada, sorteio = acerta)
         assertEquals(emptySet(), r.novas)
     }
 
     @Test fun naoRepeteMutacaoQueAPlantaJaTem() {
-        val r = Mutacoes.rolar(planta(mut = setOf("dourado")), 60 * s, regras, HistoricoEventos(), nada, acerta)
+        val r = Mutacoes.rolar(planta(mut = setOf("dourado")), 60 * s, regras, HistoricoEventos(), nada, sorteio = acerta)
         assertEquals(setOf("gigantesco"), r.novas)
     }
 
@@ -100,12 +100,12 @@ class MutacaoTest {
     @Test fun bonusMultiplicaAChanceDaMutacao() {
         // sorteio 0,015: nao passa de 1% (dourado), passa de 1% x 2
         val sorteio = { 0.015 }
-        assertEquals(emptySet(), Mutacoes.rolar(planta(), 60 * s, RegrasMutacao(60 * s, 100, listOf(dourado)), HistoricoEventos(), nada, sorteio).novas)
-        assertEquals(setOf("dourado"), Mutacoes.rolar(planta(), 60 * s, RegrasMutacao(60 * s, 100, listOf(dourado)), HistoricoEventos(), { 2.0 }, sorteio).novas)
+        assertEquals(emptySet(), Mutacoes.rolar(planta(), 60 * s, RegrasMutacao(60 * s, 100, listOf(dourado)), HistoricoEventos(), nada, sorteio = sorteio).novas)
+        assertEquals(setOf("dourado"), Mutacoes.rolar(planta(), 60 * s, RegrasMutacao(60 * s, 100, listOf(dourado)), HistoricoEventos(), { 2.0 }, sorteio = sorteio).novas)
     }
 
     @Test fun chanceNuncaPassaDeUm() {
-        assertEquals(setOf("dourado"), Mutacoes.rolar(planta(), 60 * s, RegrasMutacao(60 * s, 100, listOf(dourado)), HistoricoEventos(), { 1000.0 }, { 0.9999 }).novas)
+        assertEquals(setOf("dourado"), Mutacoes.rolar(planta(), 60 * s, RegrasMutacao(60 * s, 100, listOf(dourado)), HistoricoEventos(), { 1000.0 }, sorteio = { 0.9999 }).novas)
     }
 
     // ---- efeito das mutacoes
@@ -120,5 +120,25 @@ class MutacaoTest {
     @Test fun multiplicadoresIgnoramIdDesconhecido() {
         val todas = mapOf("dourado" to dourado, "chuvosa" to chuva)
         assertEquals(listOf(1.5, 2.0), Mutacoes.multiplicadores(setOf("chuvosa", "dourado", "sumiu"), todas).sorted())
+    }
+}
+
+class MutacaoProximidadeTest {
+    private val min = 60_000L
+    private val prox = DefMutacao("strange", "Estranha", 2.0, VisualMut.ESTRANHO, 5, FonteMut.PROXIMIDADE, 1.0, padrao = PadraoProx.INTERCALADO)
+    private val regras = RegrasMutacao(min, 100, listOf(prox))
+    private fun planta() = Planta("wheat", java.util.UUID.randomUUID(), plantadoEm = 0, ultimaAtualizacao = 0, aguaAte = 100 * min, ultimaRolagem = 0)
+
+    @Test fun rolaSoQuandoACondicaoDaVizinhancaVale() {
+        val com = Mutacoes.rolar(planta(), 3 * min, regras, HistoricoEventos(), { 1.0 }, condicao = { true }) { 0.0 }
+        assertEquals(setOf("strange"), com.novas)
+        val sem = Mutacoes.rolar(planta(), 3 * min, regras, HistoricoEventos(), { 1.0 }, condicao = { false }) { 0.0 }
+        assertTrue(sem.novas.isEmpty())
+    }
+
+    @Test fun semCondicaoPassadaOPadraoNaoMudaOsOutrosTipos() {
+        val tempo = DefMutacao("t", "T", 1.0, VisualMut.NENHUM, 0, FonteMut.TEMPO, 1.0)
+        val r = Mutacoes.rolar(planta(), 2 * min, RegrasMutacao(min, 100, listOf(tempo)), HistoricoEventos(), { 1.0 }, sorteio = { 0.0 })
+        assertEquals(setOf("t"), r.novas)
     }
 }

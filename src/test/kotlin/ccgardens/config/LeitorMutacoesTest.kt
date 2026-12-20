@@ -21,6 +21,22 @@ class LeitorMutacoesTest {
         assertTrue(c.eventos.all { it.duracaoMs == 10 * 60_000L && it.chance > 0 })
     }
 
+    @Test fun mutacaoDeProximidadeLeOPadraoOsVizinhosEONivel() {
+        val r = LeitorMutacoes.ler(Exemplos.MUTACOES_JSON, "m.json", setOf("rain", "full_moon", "heat_wave"))
+        assertEquals(emptyList(), r.erros)
+        val c = r.mutacoes.first { it.id == "crowned" }
+        assertEquals(ccgardens.nucleo.PadraoProx.COROA, c.padrao); assertEquals(4, c.vizinhos); assertEquals(3, c.nivelMin)
+        assertEquals(ccgardens.nucleo.PadraoProx.INTERCALADO, r.mutacoes.first { it.id == "strange" }.padrao)
+        assertEquals(ccgardens.nucleo.VisualMut.ESTRANHO, r.mutacoes.first { it.id == "strange" }.visual)
+    }
+
+    @Test fun proximidadeSemPadraoOuCoroaComNumeroRuimDaErro() {
+        val a = LeitorMutacoes.ler("""{"mutations": {"a": {"price_multiplier": 1, "source": "proximity", "chance": 0.1}}}""", "m.json", emptySet())
+        assertTrue(a.erros.any { it.contains("pattern") }, a.erros.toString())
+        val b = LeitorMutacoes.ler("""{"mutations": {"a": {"price_multiplier": 1, "source": "proximity", "pattern": "crown", "neighbors": 3, "chance": 0.1}}}""", "m.json", emptySet())
+        assertTrue(b.erros.any { it.contains("2, 4 ou 6") }, b.erros.toString())
+    }
+
     @Test fun eventoComTipoOuChanceInvalidosDaErro() {
         val r = LeitorEventos.ler("""{"tick_interval_seconds": 0, "events": {"x": {"type": "tornado"}, "y": {"type": "heat_wave", "chance": 2}}}""", "e.json")
         assertNull(r.config)

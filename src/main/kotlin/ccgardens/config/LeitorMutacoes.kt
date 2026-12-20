@@ -92,8 +92,21 @@ object LeitorMutacoes {
                 if (evento == null) erro("event e obrigatorio quando source e event")
                 else if (evento !in eventosValidos) erro("event '$evento' nao existe em eventos.json")
             }
+            var padrao: ccgardens.nucleo.PadraoProx? = null
+            var vizinhos = 1
+            var nivelMin = 0
+            if (fonte == FonteMut.PROXIMIDADE) {
+                val pt = texto("pattern")
+                padrao = when (pt) { "group" -> ccgardens.nucleo.PadraoProx.GRUPO; "mixed" -> ccgardens.nucleo.PadraoProx.INTERCALADO; "crown" -> ccgardens.nucleo.PadraoProx.COROA
+                    else -> { erro("pattern e obrigatorio para source proximity: group, mixed ou crown (veio $pt)"); null } }
+                vizinhos = numero("neighbors", if (padrao == ccgardens.nucleo.PadraoProx.COROA) 4.0 else 1.0)?.toInt() ?: 1
+                if (vizinhos !in 1..8) erro("neighbors precisa estar entre 1 e 8 (veio $vizinhos)")
+                if (padrao == ccgardens.nucleo.PadraoProx.COROA && vizinhos !in listOf(2, 4, 6)) erro("neighbors da coroa precisa ser 2, 4 ou 6 (veio $vizinhos)")
+                nivelMin = numero("min_level", if (padrao == ccgardens.nucleo.PadraoProx.COROA) 3.0 else 0.0)?.toInt() ?: 0
+                if (nivelMin < 0) erro("min_level nao pode ser negativo")
+            }
             val gig = m.get("giant")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean ?: false
-            if (erros.size == antes) lista += DefMutacao(id, texto("name") ?: id, mult!!, visual, prio, fonte, chance!!, evento, gig)
+            if (erros.size == antes) lista += DefMutacao(id, texto("name") ?: id, mult!!, visual, prio, fonte, chance!!, evento, gig, padrao, vizinhos, nivelMin)
         }
         return ResultadoMutacoes(if (erros.isEmpty()) lista else emptyList(), erros)
     }

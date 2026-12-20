@@ -28,7 +28,7 @@ def validar(saida, crops):
                 for m in (v if isinstance(v, list) else [v]):
                     rel = ref(m["model"], f"blockstate {cid}")
                     if rel.startswith("block/") and not os.path.exists(os.path.join(raiz, "models", rel + ".json")): erros.append(f"blockstate {cid}: modelo ausente {rel}")
-        for nome in [f"{cid}_stage{a}" for a in range(3)] + [f"{cid}_giant", f"{cid}_stage2_gold", f"{cid}_giant_gold"]:
+        for nome in [f"{cid}_stage{a}" for a in range(3)] + [f"{cid}_giant", f"{cid}_stage2_gold", f"{cid}_giant_gold", f"{cid}_stage2_strange", f"{cid}_giant_strange"]:
             m = ler(os.path.join(raiz, "models", "block", nome + ".json"))
             if m is None: continue
             if m.get("render_type") != "minecraft:cutout": erros.append(f"modelo {nome}: falta render_type minecraft:cutout")

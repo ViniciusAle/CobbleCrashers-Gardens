@@ -16,6 +16,8 @@ import ccgardens.config.TipoEvento
 import ccgardens.nucleo.DefMutacao
 import ccgardens.nucleo.FonteMut
 import ccgardens.nucleo.Mutacoes
+import ccgardens.nucleo.Vizinhanca
+import ccgardens.nucleo.Vizinho
 import ccgardens.nucleo.RegrasMutacao
 import ccgardens.nucleo.VisualMut
 import ccclient.block.Visual
@@ -234,12 +236,34 @@ class GatewayGardens(
     private fun aplicarMutacoes(level: ServerLevel, pos: BlockPos, p: Planta): Planta {
         val m = mut()
         if (m.mutacoes.isEmpty()) return p
-        val r = Mutacoes.rolar(p, relogio.agora(), RegrasMutacao(m.eventos.intervaloMs, m.eventos.maxRolagens, m.mutacoes), historico.historico, fatorChance(level, pos, p)) { level.random.nextDouble() }
+        val r = Mutacoes.rolar(p, relogio.agora(), RegrasMutacao(m.eventos.intervaloMs, m.eventos.maxRolagens, m.mutacoes), historico.historico, fatorChance(level, pos, p), condicaoProx(level, pos, p)) { level.random.nextDouble() }
         if (r.novas.isNotEmpty()) {
             val dourado = r.novas.any { id -> m.mutacoes.firstOrNull { it.id == id }?.visual == VisualMut.DOURADO }
             level.sendParticles(if (dourado) ParticleTypes.WAX_ON else ParticleTypes.HAPPY_VILLAGER, pos.x + 0.5, pos.y + 0.9, pos.z + 0.5, if (dourado) 20 else 10, 0.35, 0.4, 0.35, 0.0)
         }
         return if (r.novas.isEmpty() && r.ultimaRolagem == p.ultimaRolagem) p else p.copy(mutacoes = p.mutacoes + r.novas, ultimaRolagem = r.ultimaRolagem)
+    }
+
+    /**
+     * Se a vizinhanca (grade 3x3, mesma altura, so chunks carregados) atende cada mutacao de proximidade. Roda no mesmo tick
+     * da planta: so le os 8 blocos em volta, nao varre o mundo. So vale com a propria planta madura e regada.
+     */
+    private fun condicaoProx(level: ServerLevel, pos: BlockPos, p: Planta): (DefMutacao) -> Boolean {
+        val cfg = crops()[p.crop]
+        val agora = relogio.agora()
+        if (cfg == null || p.aguaAte <= agora || Avanco.estagio(p, regrasDe(cfg, p)) < 2) return { false }
+        val vizinhos by lazy {
+            Vizinhanca.DESLOCAMENTOS.map { (dx, dz) ->
+                val q = pos.offset(dx, 0, dz)
+                if (!level.isLoaded(q) || level.getBlockState(q).block !is CropBlock) return@map null
+                val v = (level.getBlockEntity(q) as? CropBlockEntity)?.let { PlantaNbt.ler(it.dados) } ?: return@map null
+                val c = crops()[v.crop] ?: return@map null
+                val rv = regrasDe(c, v)
+                Vizinho(v.crop, v.aguaAte > agora && Avanco.estagio(Avanco.avancar(v, agora, rv), rv) >= 2)
+            }
+        }
+        val nivel by lazy { nivelDe(p.dono) }
+        return { m -> m.fonte != FonteMut.PROXIMIDADE || Vizinhanca.atende(m, p.crop, vizinhos, nivel) }
     }
 
     /** Quais eventos estao ativos agora (so o Overworld importa). Onda de calor: sorteada por dia de jogo, igual para todos. */

@@ -127,7 +127,10 @@ val Exemplos.MUTACOES_JSON: String get() = """
     "lunar":   { "name": "Lunar",         "price_multiplier": 2.0, "source": "event", "event": "full_moon", "chance": 0.08 },
     "scorched":{ "name": "Aquecida",      "price_multiplier": 1.8, "source": "event", "event": "heat_wave", "chance": 0.08 },
     "giant":   { "name": "Gigantesco",    "price_multiplier": 3.0, "source": "time", "chance": 0.01, "giant": true },
-    "golden":  { "name": "Dourado",       "price_multiplier": 2.5, "source": "time", "chance": 0.005, "visual": "golden", "visual_priority": 10 }
+    "golden":  { "name": "Dourado",       "price_multiplier": 2.5, "source": "time", "chance": 0.005, "visual": "golden", "visual_priority": 10 },
+    "sturdy":  { "name": "Robusta",       "price_multiplier": 1.5, "source": "proximity", "pattern": "group", "neighbors": 2, "chance": 0.04 },
+    "strange": { "name": "Estranha",      "price_multiplier": 2.0, "source": "proximity", "pattern": "mixed", "neighbors": 1, "chance": 0.03, "visual": "strange", "visual_priority": 5 },
+    "crowned": { "name": "Coroada",       "price_multiplier": 2.5, "source": "proximity", "pattern": "crown", "neighbors": 4, "min_level": 3, "chance": 0.02 }
   }
 }
 """.trimStart()

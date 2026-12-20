@@ -10,6 +10,8 @@ enum class FonteMut { TEMPO, EVENTO, PROXIMIDADE }
 data class DefMutacao(
     val id: String, val nome: String, val multiplicador: Double, val visual: VisualMut, val prioridade: Int,
     val fonte: FonteMut, val chance: Double, val evento: String? = null, val gigante: Boolean = false,
+    /** So fonte PROXIMIDADE: o padrao, quantos vizinhos prontos e o nivel minimo do dono (coroa). */
+    val padrao: PadraoProx? = null, val vizinhos: Int = 1, val nivelMin: Int = 0,
 )
 
 data class RegrasMutacao(val intervaloMs: Long, val maxRolagens: Int, val mutacoes: List<DefMutacao>)
@@ -57,11 +59,11 @@ object Mutacoes {
     /**
      * Rolagens de mutacao por tempo e evento desde `ultimaRolagem`, contando so o tempo com agua. Cada mutacao de TEMPO
      * rola uma vez por intervalo; a de EVENTO, uma vez por intervalo em que o evento esteve ativo (pela soma das janelas).
-     * No maximo [RegrasMutacao.maxRolagens] por mutacao (catch-up). [multChance] multiplica a chance (mulch, ajuda).
+     * No maximo [RegrasMutacao.maxRolagens] por mutacao (catch-up). [multChance] multiplica a chance (mulch, ajuda). [condicao] diz se a vizinhanca atende a mutacao de PROXIMIDADE agora.
      */
     fun rolar(
         p: Planta, agora: Long, regras: RegrasMutacao, hist: HistoricoEventos,
-        multChance: (DefMutacao) -> Double, sorteio: () -> Double,
+        multChance: (DefMutacao) -> Double, condicao: (DefMutacao) -> Boolean = { true }, sorteio: () -> Double,
     ): ResultadoRolagem {
         val de = maxOf(p.ultimaRolagem, p.plantadoEm)
         if (agora <= de) return ResultadoRolagem(emptySet(), p.ultimaRolagem)
@@ -73,7 +75,7 @@ object Mutacoes {
             val ativoMs = when (m.fonte) {
                 FonteMut.TEMPO -> maxOf(0L, ateAgua - de)
                 FonteMut.EVENTO -> m.evento?.let { hist.sobreposicaoMs(it, de, ateAgua) } ?: 0L
-                FonteMut.PROXIMIDADE -> 0L
+                FonteMut.PROXIMIDADE -> if (condicao(m)) maxOf(0L, ateAgua - de) else 0L
             }
             val rolagens = minOf(regras.maxRolagens.toLong(), ativoMs / regras.intervaloMs).toInt()
             val chance = (m.chance * multChance(m)).coerceIn(0.0, 1.0)
