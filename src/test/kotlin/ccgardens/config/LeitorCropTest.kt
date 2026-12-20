@@ -76,4 +76,18 @@ class LeitorCropTest {
         assertEquals(25L, assertNotNull(LeitorCrop.ler("wheat", """{"growth_time_seconds": 60, "precisa_espaco_acima": false, "xp_colheita": 25}""", arquivo).crop).xpColheita)
         assertNull(LeitorCrop.ler("wheat", """{"growth_time_seconds": 60, "precisa_espaco_acima": false, "xp_colheita": 0}""", arquivo).crop)
     }
+
+    @Test fun todosOsExemplosDeCropSaoValidos() {
+        for (p in Exemplos.PADROES) {
+            val r = LeitorCrop.ler(p.id, Exemplos.cropJson(p), "crops/${p.id}.json")
+            assertEquals(emptyList(), r.erros, p.id)
+            assertEquals(p.precoBase, r.crop!!.precoBase, p.id)
+            assertEquals(p.alto, r.crop!!.precisaEspacoAcima, p.id)
+        }
+    }
+
+    @Test fun precoBaseTemPadraoEValida() {
+        assertEquals(10L, assertNotNull(LeitorCrop.ler("wheat", """{"growth_time_seconds": 60, "precisa_espaco_acima": false}""", arquivo).crop).precoBase)
+        assertNull(LeitorCrop.ler("wheat", """{"growth_time_seconds": 60, "precisa_espaco_acima": false, "preco_base": -2}""", arquivo).crop)
+    }
 }

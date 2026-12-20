@@ -13,6 +13,7 @@ data class Crop(
     val precisaAgua: Boolean,
     val precisaEspacoAcima: Boolean,
     val xpColheita: Long = 10,
+    val precoBase: Long = 10,
 ) {
     fun regras() = RegrasCrescimento(crescimentoMs = crescimentoMs, exigeAgua = precisaAgua, duracaoAguaMs = duracaoAguaMs)
 }
@@ -20,17 +21,38 @@ data class Crop(
 /** [crop] e null quando [erros] nao esta vazia: um config invalido nao e aplicado. */
 data class ResultadoCrop(val crop: Crop?, val erros: List<String>)
 
+/** Os crops que existem no ccclient e os valores de partida (uma proposta; o dono ajusta nos JSON). */
+data class PadraoCrop(val id: String, val nome: String, val crescimentoS: Int, val precoBase: Long, val xp: Int, val alto: Boolean)
+
 object Exemplos {
-    /** O trigo que o mod cria quando nao existe `crops/wheat.json`. Cresce so com agua (regador). */
-    val WHEAT_JSON = """
+    val PADROES = listOf(
+        PadraoCrop("wheat", "Trigo", 600, 20, 10, true),
+        PadraoCrop("rye", "Centeio", 900, 30, 12, true),
+        PadraoCrop("carrot", "Cenoura", 1200, 45, 15, false),
+        PadraoCrop("parsnip", "Chirívia", 1500, 60, 18, false),
+        PadraoCrop("radish", "Rabanete", 1800, 80, 22, false),
+        PadraoCrop("beetroot", "Beterraba", 2400, 110, 28, false),
+        PadraoCrop("potato", "Batata", 3000, 150, 35, false),
+        PadraoCrop("strawberry", "Morango", 3600, 220, 45, false),
+        PadraoCrop("blueberry", "Mirtilo", 5400, 340, 60, false),
+        PadraoCrop("cranberry", "Oxicoco", 7200, 500, 80, false),
+    )
+
+    fun nomeDe(crop: String): String = PADROES.firstOrNull { it.id == crop }?.nome ?: crop
+
+    /** O JSON que o mod cria quando falta `crops/<id>.json`. Todos precisam de agua (regador). */
+    fun cropJson(p: PadraoCrop): String = """
 {
-  "growth_time_seconds": 600,
+  "growth_time_seconds": ${p.crescimentoS},
   "water_duration_seconds": 1800,
   "precisa_agua": true,
-  "precisa_espaco_acima": true,
-  "xp_colheita": 10
+  "precisa_espaco_acima": ${p.alto},
+  "xp_colheita": ${p.xp},
+  "preco_base": ${p.precoBase}
 }
 """.trimStart()
+
+    val WHEAT_JSON: String get() = cropJson(PADROES.first())
 }
 
 /** O geral.json que o mod cria quando nao existe. */
@@ -77,7 +99,8 @@ object LeitorCrop {
         val precisaAgua = booleano("precisa_agua", false, false)
         val espaco = booleano("precisa_espaco_acima", true, false)
         val xp = numeroPositivo("xp_colheita", false, 10)
+        val preco = numeroPositivo("preco_base", false, 10)
         if (erros.isNotEmpty()) return ResultadoCrop(null, erros)
-        return ResultadoCrop(Crop(id, crescimento!! * 1000, agua!! * 1000, precisaAgua!!, espaco!!, xp!!), emptyList())
+        return ResultadoCrop(Crop(id, crescimento!! * 1000, agua!! * 1000, precisaAgua!!, espaco!!, xp!!, preco!!), emptyList())
     }
 }

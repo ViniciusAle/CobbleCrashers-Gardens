@@ -8,11 +8,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class CarregadorCropsTest {
-    @Test fun pastaVaziaGanhaOTrigoDeExemplo() {
+    @Test fun pastaVaziaGanhaOsDezCropsDeExemplo() {
         val raiz = Files.createTempDirectory("jardinagem")
         val r = CarregadorCrops.carregar(raiz)
         assertEquals(emptyList(), r.erros)
-        assertEquals(setOf("wheat"), r.crops.keys)
+        assertEquals(setOf("wheat", "rye", "carrot", "parsnip", "radish", "beetroot", "potato", "strawberry", "blueberry", "cranberry"), r.crops.keys)
         assertTrue(raiz.resolve("crops/wheat.json").readText().contains("growth_time_seconds"))
     }
 
@@ -22,6 +22,7 @@ class CarregadorCropsTest {
         raiz.resolve("crops/wheat.json").writeText("""{"growth_time_seconds": 30, "precisa_espaco_acima": false}""")
         val r = CarregadorCrops.carregar(raiz)
         assertEquals(30_000L, r.crops.getValue("wheat").crescimentoMs)
+        assertEquals(10, r.crops.size, "os outros crops de partida foram criados")
     }
 
     @Test fun arquivoInvalidoVaiParaOsErrosENaoEntra() {
@@ -29,7 +30,8 @@ class CarregadorCropsTest {
         Files.createDirectories(raiz.resolve("crops"))
         raiz.resolve("crops/wheat.json").writeText("""{"growth_time_seconds": -1}""")
         val r = CarregadorCrops.carregar(raiz)
-        assertTrue(r.crops.isEmpty())
+        assertTrue("wheat" !in r.crops.keys)
+        assertEquals(9, r.crops.size)
         assertTrue(r.erros.size >= 2, r.erros.toString())
         assertTrue(r.erros.all { it.contains("wheat.json") })
     }

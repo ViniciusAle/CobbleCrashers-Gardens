@@ -7,13 +7,13 @@ import java.nio.file.Path
 /** Os crops lidos e os erros de todos os arquivos juntos. */
 data class CropsCarregados(val crops: Map<String, Crop>, val geral: Geral, val niveis: Niveis, val erros: List<String>)
 
-/** Le a config do jardim: `geral.json` e os arquivos json de `crops/`. Cria os exemplos que faltarem. Config invalido nao e aplicado (o geral cai nos padroes). */
+/** Le a config do jardim: `geral.json` e os arquivos json de `crops/`. Cria os exemplos que faltarem (os 10 crops, o geral e os niveis). Config invalido nao e aplicado (o geral cai nos padroes). */
 object CarregadorCrops {
     fun carregar(raiz: Path): CropsCarregados {
         val pasta = raiz.resolve("crops")
         Files.createDirectories(pasta)
-        val arquivos = Files.list(pasta).use { s -> s.filter { it.fileName.toString().endsWith(".json") }.sorted().toList() }
-        if (arquivos.isEmpty()) Files.writeString(pasta.resolve("wheat.json"), Exemplos.WHEAT_JSON)
+        // cria os crops de partida que faltarem; nunca sobrescreve o que o admin editou
+        for (p in Exemplos.PADROES) if (!Files.exists(pasta.resolve(p.id + ".json"))) Files.writeString(pasta.resolve(p.id + ".json"), Exemplos.cropJson(p))
         val crops = LinkedHashMap<String, Crop>()
         val erros = mutableListOf<String>()
         Files.list(pasta).use { s -> s.filter { it.fileName.toString().endsWith(".json") }.sorted().toList() }.forEach { f ->
