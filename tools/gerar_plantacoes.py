@@ -707,6 +707,25 @@ def fit_block(name, hmax=16.0, wmax=16.0):
     with open(path, "w", encoding="utf-8") as f: json.dump(m, f, indent=1)
     return k
 
+def limitar(name):
+    """O gigante deve ser MAIOR que o normal e pode passar do bloco (o Minecraft aceita elementos de -16 a 32).
+    So encolhe, de forma uniforme a partir de (8, GY, 8), se algum canto sair desse intervalo. Devolve o fator usado (1.0 = nao mexeu)."""
+    path = os.path.join(MOD, name + ".json")
+    with open(path, encoding="utf-8") as f: m = json.load(f)
+    pts = [q for e in m["elements"] for q in (e["from"], e["to"])] + [q for e in m["elements"] for q in _corners(e)]
+    k = 1.0
+    for (x, y, z) in pts:
+        for v, c in ((x, 8), (y, GY), (z, 8)):
+            if v > 31.5: k = min(k, (31.5 - c) / (v - c))
+            if v < -15.5: k = min(k, (-15.5 - c) / (v - c))
+    if k < 1.0:
+        def sc(p): return [8 + (p[0]-8)*k, GY + (p[1]-GY)*k, 8 + (p[2]-8)*k]
+        for e in m["elements"]:
+            e["from"], e["to"] = sc(e["from"]), sc(e["to"])
+            if "rotation" in e: e["rotation"]["origin"] = sc(e["rotation"]["origin"])
+        with open(path, "w", encoding="utf-8") as f: json.dump(m, f, indent=1)
+    return k
+
 # ================================================================== principal
 def main(argv=None):
     import argparse
@@ -738,7 +757,7 @@ def main(argv=None):
         elif cid == 'blueberry': giant_cluster('blueberry', 'blueberry_giant', 5, [11, 9, 9, 8, 7], R(8,16,8,8), R(8,16,8,8), R(16,16,8,8), [R(0,0,7,8), R(7,0,6,7)], [(8,8,8),(-2,5,1),(18,6,2),(2,19,0),(15,19,3),(-3,17,6)], trunk=True)
         elif cid == 'cranberry': giant_cluster('cranberry', 'cranberry_giant', 7, [9, 8, 8, 7, 7, 6, 6], R(0,16,8,8), R(8,16,8,8), R(8,16,8,8), [R(10,0,8,7)], [(8,8,1),(-1,3,0.5),(17,5,0.5),(1,15,0.5),(14,16,1),(8,20,0.5),(8,-3,0.5)], mats=True)
         else: make_giant(cid)
-        fit_block(cid + '_giant')
+        limitar(cid + '_giant')
         A.im.save(os.path.join(TEX, f"{cid}.png"))
         variantes_douradas(cid, A.im)
         blockstate(cid)
