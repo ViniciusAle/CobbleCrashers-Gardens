@@ -70,6 +70,8 @@ class GatewayGardens(
     private val mut: () -> ConfigMutacoes,
     private val historico: HistoricoSalvo,
     private val mulches: () -> ConfigMulches,
+    private val indices: IndexSalvo,
+    private val indexCfg: () -> ccgardens.config.ConfigIndex,
 ) : GardensGateway {
     /** Impulso temporario das chances de mutacao (comando de admin). */
     val impulso = ccgardens.nucleo.ImpulsoChance()
@@ -150,9 +152,23 @@ class GatewayGardens(
         if (estrelas == 3) level.sendParticles(ParticleTypes.END_ROD, pos.x + 0.5, pos.y + 0.8, pos.z + 0.5, 14, 0.3, 0.4, 0.3, 0.02)
         val xp = (efeito(agora)?.let { Mulches.xp(cfg.xpColheita, it, mulches().tetoXp) } ?: cfg.xpColheita) * estrelas
         val r = perfis.perfis.adicionarXp(player.uuid, xp, niveis()); perfis.setDirty()
+        registrarIndex(player, cfg.id, mutacoesDaColheita)
         val msg = if (r.nivelDepois > r.nivelAntes) "+$xp XP. Você subiu para o nível ${r.nivelDepois}! Limite: ${niveis().limite(r.nivelDepois)} plantas." else "+$xp XP"
         player.displayClientMessage(Component.literal(msg), true)
         return InteractionResult.SUCCESS
+    }
+
+    /** Anota a colheita no Index do jogador; mutacao nova na colecao rende XP de descoberta e um aviso. */
+    private fun registrarIndex(player: ServerPlayer, crop: String, mutacoes: Set<String>) {
+        val novas = indices.estado.registrar(player.uuid, crop, mutacoes)
+        if (novas.isEmpty()) return
+        indices.setDirty()
+        val novasMut = novas.map { it.substringAfter('|') }.filter { it != ccgardens.nucleo.Index.NORMAL }
+        val xp = novasMut.size * indexCfg().xpDescoberta
+        if (xp > 0) { perfis.perfis.adicionarXp(player.uuid, xp, niveis()); perfis.setDirty() }
+        val nomes = novas.map { n -> val c = n.substringAfter('|'); nome(crop) + if (c == ccgardens.nucleo.Index.NORMAL) "" else " (${mapaMut()[c]?.nome ?: c})" }
+        player.sendSystemMessage(Component.literal("§6[Index] §eDescoberta nova: ${nomes.joinToString(", ")}" + if (xp > 0) " §7(+$xp XP)" else ""))
+        player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.5f, 1.4f)
     }
 
     /** Ids e nomes das mutacoes (so as que ainda existem na config). */
@@ -413,6 +429,9 @@ class GatewayGardens(
             planta.mutacoes.sorted().map { defs[it]?.nome ?: it }, planta.mulch,
         )
     }
+
+    fun indexDescobrirTudo(j: UUID) { indices.estado.descobrirTudo(j, crops().keys, mut().mutacoes.map { it.id }); indices.setDirty() }
+    fun indexResetar(j: UUID) { indices.estado.resetar(j); indices.setDirty() }
 
     fun forcarEvento(id: String, minutos: Int?) = forcados.forcar(id, minutos?.let { it * 60_000L }, relogio.agora())
 

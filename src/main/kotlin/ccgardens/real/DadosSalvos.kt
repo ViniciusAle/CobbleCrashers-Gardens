@@ -2,6 +2,7 @@ package ccgardens.real
 
 import ccgardens.nucleo.HistoricoEventos
 import ccgardens.nucleo.IndicePlantas
+import ccgardens.nucleo.IndicesJardim
 import ccgardens.nucleo.PerfisJardim
 import ccgardens.nucleo.PosicaoPlanta
 import net.minecraft.core.HolderLookup
@@ -94,6 +95,35 @@ class HistoricoSalvo(val historico: HistoricoEventos = HistoricoEventos(), var a
             val mapa = HashMap<String, MutableList<Pair<Long, Long>>>()
             tag.getList("janelas", Tag.TAG_COMPOUND.toInt()).map { it as CompoundTag }.forEach { c -> mapa.getOrPut(c.getString("evento")) { ArrayList() }.add(c.getLong("de") to c.getLong("ate")) }
             return HistoricoSalvo(HistoricoEventos(mapa))
+        }
+    }
+}
+
+/** O Index de cada jogador (descobertas e marcos resgatados), guardado com o mundo. */
+class IndexSalvo(val estado: IndicesJardim = IndicesJardim()) : SavedData() {
+    override fun save(tag: CompoundTag, registries: HolderLookup.Provider): CompoundTag {
+        val lista = ListTag()
+        for (j in estado.jogadores()) lista.add(CompoundTag().apply {
+            put("id", NbtUtils.createUUID(j))
+            put("d", ListTag().also { l -> estado.descobertas(j).sorted().forEach { l.add(net.minecraft.nbt.StringTag.valueOf(it)) } })
+            putIntArray("r", estado.resgatados(j).sorted().toIntArray())
+        })
+        tag.put("jogadores", lista)
+        return tag
+    }
+
+    companion object {
+        const val NOME = "ccgardens_index"
+        val FABRICA = Factory({ IndexSalvo() }, { tag, _ -> carregar(tag) }, null)
+
+        fun carregar(tag: CompoundTag): IndexSalvo {
+            val desc = HashMap<UUID, Set<String>>(); val resg = HashMap<UUID, Set<Int>>()
+            tag.getList("jogadores", Tag.TAG_COMPOUND.toInt()).map { it as CompoundTag }.forEach { c ->
+                val id = runCatching { NbtUtils.loadUUID(c.get("id")!!) }.getOrNull() ?: return@forEach
+                desc[id] = c.getList("d", Tag.TAG_STRING.toInt()).map { it.asString }.toSet()
+                resg[id] = c.getIntArray("r").toSet()
+            }
+            return IndexSalvo(IndicesJardim(desc, resg))
         }
     }
 }

@@ -9,6 +9,7 @@ data class CropsCarregados(
     val crops: Map<String, Crop>, val geral: Geral, val niveis: Niveis, val erros: List<String>,
     val eventos: ConfigEventos = ConfigEventos(60_000, 100, emptyList()), val mutacoes: List<ccgardens.nucleo.DefMutacao> = emptyList(),
     val mulches: ConfigMulches = ConfigMulches(ccgardens.nucleo.Mulches.padrao()),
+    val index: ConfigIndex = ConfigIndex(25, emptyList()),
 )
 
 /** Le a config do jardim: `geral.json` e os arquivos json de `crops/`. Cria os exemplos que faltarem (os 10 crops, o geral e os niveis). Config invalido nao e aplicado (o geral cai nos padroes). */
@@ -47,6 +48,10 @@ object CarregadorCrops {
         if (!Files.exists(arqMul)) Files.writeString(arqMul, Exemplos.MULCHES_JSON)
         val rmu = try { LeitorMulches.ler(Files.readString(arqMul), "mulches.json") } catch (e: Exception) { ResultadoMulches(null, listOf("mulches.json: nao consegui ler (${e.message})")) }
         erros += rmu.erros
-        return CropsCarregados(crops, rg.geral ?: Geral(), rn.niveis ?: Niveis.padrao(), erros, eventos, rm.mutacoes, rmu.config ?: ConfigMulches(ccgardens.nucleo.Mulches.padrao()))
+        val arqIdx = raiz.resolve("index.json")
+        if (!Files.exists(arqIdx)) Files.writeString(arqIdx, Exemplos.INDEX_JSON)
+        val ri = try { LeitorIndex.ler(Files.readString(arqIdx), "index.json") } catch (e: Exception) { ResultadoIndex(null, listOf("index.json: nao consegui ler (${e.message})")) }
+        erros += ri.erros
+        return CropsCarregados(crops, rg.geral ?: Geral(), rn.niveis ?: Niveis.padrao(), erros, eventos, rm.mutacoes, rmu.config ?: ConfigMulches(ccgardens.nucleo.Mulches.padrao()), ri.config ?: ConfigIndex(25, emptyList()))
     }
 }

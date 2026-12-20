@@ -48,12 +48,14 @@ class CcgardensMod {
     @Volatile private var geral: Geral = Geral()
     @Volatile private var niveis: Niveis = Niveis.padrao()
     @Volatile private var mulchConfig = ccgardens.config.ConfigMulches(ccgardens.nucleo.Mulches.padrao())
+    @Volatile private var indexConfig = ccgardens.config.ConfigIndex(25, emptyList())
     @Volatile private var mutConfig = ccgardens.config.ConfigMutacoes(ccgardens.config.ConfigEventos(60_000, 100, emptyList()), emptyList())
     @Volatile private var gateway: GatewayGardens? = null
     @Volatile private var relogio: Relogio? = null
     @Volatile private var relogioSalvo: RelogioSalvo? = null
     @Volatile private var tela: TelaJardim? = null
     @Volatile private var venda: ServicoVenda? = null
+    @Volatile private var indiceServico: ccgardens.indice.ServicoIndice? = null
     @Volatile private var servidor: MinecraftServer? = null
 
     init {
@@ -80,6 +82,7 @@ class CcgardensMod {
         niveis = lidos.niveis
         mutConfig = ccgardens.config.ConfigMutacoes(lidos.eventos, lidos.mutacoes)
         mulchConfig = lidos.mulches
+        indexConfig = lidos.index
         LOGGER.info("crops carregados: {}", crops.keys)
 
         val armazem = server.overworld().dataStorage
@@ -94,7 +97,8 @@ class CcgardensMod {
         val perfis = armazem.computeIfAbsent(PerfisSalvo.FABRICA, PerfisSalvo.NOME)
         val historico = armazem.computeIfAbsent(ccgardens.real.HistoricoSalvo.FABRICA, ccgardens.real.HistoricoSalvo.NOME)
         historico.agora = { r.agora() }
-        val g = GatewayGardens({ crops }, { geral }, { niveis }, perfis, r, indice, { mutConfig }, historico, { mulchConfig })
+        val indices = armazem.computeIfAbsent(ccgardens.real.IndexSalvo.FABRICA, ccgardens.real.IndexSalvo.NOME)
+        val g = GatewayGardens({ crops }, { geral }, { niveis }, perfis, r, indice, { mutConfig }, historico, { mulchConfig }, indices, { indexConfig })
         gateway = g
         GardensGateway.current = g
 
@@ -107,9 +111,28 @@ class CcgardensMod {
         }, { server.execute(it) })
         sv.recuperar().forEach { LOGGER.warn("recuperacao de venda: {}", it) }
         venda = sv
-        val t = TelaJardim({ crops }, { mutConfig.mutacoes }, { geral }, g, colheita, sv, { p, moeda -> eco.saldo(p.uuid, moeda) }, { m -> eco.moeda(m)?.simbolo ?: m })
+        val si = ccgardens.indice.ServicoIndice(eco, geral.moedaVenda, { indexConfig.marcos }, indices.estado, { j -> tela?.percentualIndex(j) ?: 0 }, { j, marco -> entregarIndex(server, j, marco) }, { indices.setDirty() }, { server.execute(it) })
+        indiceServico = si
+        val t = TelaJardim({ crops }, { mutConfig.mutacoes }, { geral }, g, colheita, sv, { p, moeda -> eco.saldo(p.uuid, moeda) }, { m -> eco.moeda(m)?.simbolo ?: m }, indices.estado, { indexConfig }, si)
         tela = t
         GardenScreenGateway.current = t
+    }
+
+    /** Itens e comandos de um marco do Index (os coins ja foram pelo Eco). Jogador offline: so registra no log. */
+    private fun entregarIndex(server: MinecraftServer, jogador: java.util.UUID, marco: ccgardens.nucleo.Marco) {
+        val p = server.playerList.getPlayer(jogador)
+        if (p == null) { LOGGER.warn("marco {}% do Index resgatado por {} offline: itens e comandos nao entregues", marco.percentual, jogador); return }
+        for (r in marco.recompensas) when (r) {
+            is ccgardens.nucleo.Recompensa.Item -> {
+                val item = net.minecraft.resources.ResourceLocation.tryParse(r.id)?.let { net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(it).orElse(null) }
+                if (item == null) { LOGGER.error("index.json: item desconhecido {}", r.id); continue }
+                val pilha = net.minecraft.world.item.ItemStack(item, r.qtd)
+                if (!p.inventory.add(pilha)) p.drop(pilha, false)
+            }
+            is ccgardens.nucleo.Recompensa.Comando -> server.commands.performPrefixedCommand(server.createCommandSourceStack(), r.texto.replace("{player}", p.gameProfile.name))
+            is ccgardens.nucleo.Recompensa.Coins -> {}
+        }
+        p.sendSystemMessage(Component.literal("§6[Index] §eMarco de ${marco.percentual}% resgatado! Parabéns!"))
     }
 
     private fun batida() {

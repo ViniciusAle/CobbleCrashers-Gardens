@@ -268,3 +268,8 @@
 
 - Feito: mutacoes de proximidade na grade 3x3 (mesma altura, 8 vizinhos, so chunks carregados, no mesmo tick da planta): `group` (Robusta), `mixed` (Estranha, visual estranho) e `crown` (2, 4 ou 6 vizinhos e nivel minimo). So contam vizinhos maduros e regados. Config em `mutacoes.json` (`pattern`, `neighbors`, `min_level`). Visual Estranho: texturas e modelos gerados com uma cor global (`--cor-estranha`, padrao 9646C8).
 - Falta: o teste manual 6.4 (arranjos reais), a cor global do Estranho (decisao do dono) e conferir o visual de todos os crops no cliente.
+
+### Parte 7: estado (2026-12-20)
+
+- Feito: Index por jogador (cada crop tem a coluna normal e uma por mutacao; descobre ao colher), porcentagem, XP de descoberta por mutacao nova, marcos 25/50/75/100% em `index.json` (coins pelo Eco com chave de idempotencia, itens e comandos), resgate uma vez por marco, aba Index na tela. Comandos de teste: `/jardinagem index descobrir|resetar <jogador>`.
+- Falta: a lista final de recompensas por marco (decisao do dono) e o teste manual 7.4.

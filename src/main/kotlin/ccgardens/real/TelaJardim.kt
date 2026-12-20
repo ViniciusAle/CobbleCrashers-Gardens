@@ -28,6 +28,9 @@ class TelaJardim(
     private val venda: ServicoVenda,
     private val saldo: (ServerPlayer, String) -> Long,
     private val simbolo: (String) -> String,
+    private val indices: ccgardens.nucleo.IndicesJardim,
+    private val indexCfg: () -> ccgardens.config.ConfigIndex,
+    private val servicoIndice: ccgardens.indice.ServicoIndice,
 ) : GardenScreenGateway {
 
     fun regras() = RegrasPreco(tetoMultiplicador = geral().tetoMultiplicadorPreco.toDouble())
@@ -54,9 +57,48 @@ class TelaJardim(
         return Exemplos.nomeDe(k.crop) + if (nomes.isEmpty()) "" else " (" + nomes.joinToString(", ") + ")"
     }
 
-    fun abrir(p: ServerPlayer) { if (p !is FakePlayer) GardenNet.data(p, dados(p, true)) }
+    /** Porcentagem do Index do jogador com a config de hoje. */
+    fun percentualIndex(j: java.util.UUID): Int = ccgardens.nucleo.Index.percentual(indices.descobertas(j), crops().keys, mutacoes().map { it.id })
 
-    override fun refresh(player: ServerPlayer) { if (player !is FakePlayer) GardenNet.data(player, dados(player, false)) }
+    private fun textoRecompensas(m: ccgardens.nucleo.Marco): String = m.recompensas.joinToString(" + ") { r ->
+        when (r) {
+            is ccgardens.nucleo.Recompensa.Coins -> "${r.valor} ${simbolo(geral().moedaVenda)}"
+            is ccgardens.nucleo.Recompensa.Item -> "${r.qtd}x " + (net.minecraft.resources.ResourceLocation.tryParse(r.id)?.let { id -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(id).map { it.description.string }.orElse(r.id) } ?: r.id)
+            is ccgardens.nucleo.Recompensa.Comando -> "recompensa especial"
+        }
+    }.take(ccclient.api.gardens.GardenLimits.MAX_TEXT)
+
+    fun indexDe(p: ServerPlayer): ccclient.api.gardens.GardenIndex {
+        val ids = crops().keys.toList().take(ccclient.api.gardens.GardenLimits.INDEX_ROWS)
+        val muts = mutacoes().take(ccclient.api.gardens.GardenLimits.INDEX_COLS - 1)
+        val desc = indices.descobertas(p.uuid)
+        val colunas = listOf(ccgardens.nucleo.Index.NORMAL) + muts.map { it.id }
+        val pct = percentualIndex(p.uuid)
+        val resg = indices.resgatados(p.uuid)
+        return ccclient.api.gardens.GardenIndex(
+            pct, listOf("Normal") + muts.map { it.nome.take(ccclient.api.gardens.GardenLimits.NAME) },
+            ids.map { c -> ccclient.api.gardens.GardenIndexEntry(c, Exemplos.nomeDe(c), colunas.map { col -> ccgardens.nucleo.Index.chave(c, col) in desc }) },
+            indexCfg().marcos.take(ccclient.api.gardens.GardenLimits.MILESTONES).map { m ->
+                ccclient.api.gardens.GardenMilestone(m.percentual, ccgardens.nucleo.Index.estado(pct, m, resg).ordinal, textoRecompensas(m))
+            },
+        )
+    }
+
+    private fun enviar(p: ServerPlayer, abrir: Boolean) { GardenNet.index(p, indexDe(p)); GardenNet.data(p, dados(p, abrir)) }
+
+    fun abrir(p: ServerPlayer) { if (p !is FakePlayer) enviar(p, true) }
+
+    override fun refresh(player: ServerPlayer) { if (player !is FakePlayer) enviar(player, false) }
+
+    override fun claim(player: ServerPlayer, claim: ccclient.api.gardens.GardenClaim) {
+        if (player is FakePlayer) return
+        servicoIndice.resgatar(player.uuid, claim.percent).whenComplete { r, erro ->
+            player.server.execute {
+                GardenNet.result(player, GardenResult(claim.requestId, erro == null && r.ok, (if (erro != null) "Erro ao resgatar; avise um admin." else r.mensagem).take(200)))
+                enviar(player, false)
+            }
+        }
+    }
 
     override fun inspect(player: ServerPlayer, pos: net.minecraft.core.BlockPos) {
         if (player is FakePlayer) return

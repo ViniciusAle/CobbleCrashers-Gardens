@@ -11,7 +11,7 @@ import net.minecraft.commands.Commands
 import net.minecraft.commands.arguments.EntityArgument
 import net.minecraft.network.chat.Component
 
-/** `/jardinagem` (abre a tela de perfil e venda), `/jardinagem perfil` (todos) e, para admins (nivel 2), `recontar <jogador>`, `xp dar <jogador> <quantidade>` , `mutacoes chance <multiplicador> [minutos] | status | resetar` e `evento forcar <id> [minutos] | parar <id|todos> | status`. */
+/** `/jardinagem` (abre a tela de perfil e venda), `/jardinagem perfil` (todos) e, para admins (nivel 2), `recontar <jogador>`, `xp dar <jogador> <quantidade>` , `mutacoes chance <multiplicador> [minutos] | status | resetar` , `evento forcar <id> [minutos] | parar <id|todos> | status` e `index descobrir|resetar <jogador>` (para testar). */
 class ComandoJardinagem(private val gateway: () -> GatewayGardens?, private val abrir: (net.minecraft.server.level.ServerPlayer) -> Boolean = { false }) {
     fun registrar(d: CommandDispatcher<CommandSourceStack>) {
         d.register(
@@ -68,6 +68,19 @@ class ComandoJardinagem(private val gateway: () -> GatewayGardens?, private val 
                         .then(Commands.argument("minutos", IntegerArgumentType.integer(1, 10080)).executes { ctx ->
                             forcarEvento(ctx.source, gateway(), StringArgumentType.getString(ctx, "evento"), IntegerArgumentType.getInteger(ctx, "minutos"))
                         }))))
+                .then(Commands.literal("index").requires { it.hasPermission(2) }
+                    .then(Commands.literal("descobrir").then(Commands.argument("jogador", EntityArgument.player()).executes { ctx ->
+                        val g = gateway() ?: return@executes semJardim(ctx.source)
+                        val p = EntityArgument.getPlayer(ctx, "jogador")
+                        g.indexDescobrirTudo(p.uuid)
+                        ctx.source.sendSuccess({ Component.literal("Index de ${p.gameProfile.name} preenchido (teste).") }, true); 1
+                    }))
+                    .then(Commands.literal("resetar").then(Commands.argument("jogador", EntityArgument.player()).executes { ctx ->
+                        val g = gateway() ?: return@executes semJardim(ctx.source)
+                        val p = EntityArgument.getPlayer(ctx, "jogador")
+                        g.indexResetar(p.uuid)
+                        ctx.source.sendSuccess({ Component.literal("Index de ${p.gameProfile.name} zerado (descobertas e marcos).") }, true); 1
+                    })))
                 .then(Commands.literal("xp").requires { it.hasPermission(2) }
                     .then(Commands.literal("dar").then(Commands.argument("jogador", EntityArgument.player())
                         .then(Commands.argument("quantidade", LongArgumentType.longArg(1)).executes { ctx ->
