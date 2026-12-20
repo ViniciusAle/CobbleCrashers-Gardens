@@ -127,3 +127,37 @@ class IndexSalvo(val estado: IndicesJardim = IndicesJardim()) : SavedData() {
         }
     }
 }
+
+/** A Feira: periodo atual, o que ja vendeu, quanto cada jogador comprou, as compras em andamento e o contador de chaves. */
+class FeiraSalva(val estado: ccgardens.feira.EstadoFeira = ccgardens.feira.EstadoFeira()) : SavedData() {
+    override fun save(tag: CompoundTag, registries: HolderLookup.Provider): CompoundTag {
+        tag.putLong("periodo", estado.periodo); tag.putLong("seq", estado.seq)
+        tag.put("vendidos", ListTag().also { l -> estado.vendidos.forEach { (c, n) -> l.add(CompoundTag().apply { putString("c", c); putInt("n", n) }) } })
+        tag.put("compras", ListTag().also { l -> estado.compras.forEach { (j, m) -> m.forEach { (c, n) -> l.add(CompoundTag().apply { put("j", NbtUtils.createUUID(j)); putString("c", c); putInt("n", n) }) } } })
+        tag.put("pedidos", ListTag().also { l -> estado.pedidos.values.forEach { p -> l.add(CompoundTag().apply {
+            putString("k", p.chave); put("j", NbtUtils.createUUID(p.jogador)); putString("c", p.crop); putInt("q", p.qtd); putLong("t", p.total); putLong("p", p.periodo); putString("e", p.estado.name)
+        }) } })
+        return tag
+    }
+
+    companion object {
+        const val NOME = "ccgardens_feira"
+        val FABRICA = Factory({ FeiraSalva() }, { tag, _ -> carregar(tag) }, null)
+
+        fun carregar(tag: CompoundTag): FeiraSalva {
+            val comp = Tag.TAG_COMPOUND.toInt()
+            val vendidos = HashMap<String, Int>()
+            tag.getList("vendidos", comp).map { it as CompoundTag }.forEach { vendidos[it.getString("c")] = it.getInt("n") }
+            val compras = HashMap<UUID, MutableMap<String, Int>>()
+            tag.getList("compras", comp).map { it as CompoundTag }.forEach { c ->
+                runCatching { NbtUtils.loadUUID(c.get("j")!!) }.getOrNull()?.let { compras.getOrPut(it) { HashMap() }[c.getString("c")] = c.getInt("n") }
+            }
+            val pedidos = tag.getList("pedidos", comp).map { it as CompoundTag }.mapNotNull { p ->
+                val j = runCatching { NbtUtils.loadUUID(p.get("j")!!) }.getOrNull() ?: return@mapNotNull null
+                val e = runCatching { ccgardens.feira.EstadoPedido.valueOf(p.getString("e")) }.getOrNull() ?: return@mapNotNull null
+                ccgardens.feira.PedidoFeira(p.getString("k"), j, p.getString("c"), p.getInt("q"), p.getLong("t"), p.getLong("p"), e)
+            }
+            return FeiraSalva(ccgardens.feira.EstadoFeira(if (tag.contains("periodo")) tag.getLong("periodo") else Long.MIN_VALUE, vendidos, compras, pedidos, tag.getLong("seq")))
+        }
+    }
+}

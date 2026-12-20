@@ -10,6 +10,7 @@ data class CropsCarregados(
     val eventos: ConfigEventos = ConfigEventos(60_000, 100, emptyList()), val mutacoes: List<ccgardens.nucleo.DefMutacao> = emptyList(),
     val mulches: ConfigMulches = ConfigMulches(ccgardens.nucleo.Mulches.padrao()),
     val index: ConfigIndex = ConfigIndex(25, emptyList()),
+    val feira: ccgardens.feira.ConfigFeira = ccgardens.feira.ConfigFeira(600_000, 5, emptyList()),
 )
 
 /** Le a config do jardim: `geral.json` e os arquivos json de `crops/`. Cria os exemplos que faltarem (os 10 crops, o geral e os niveis). Config invalido nao e aplicado (o geral cai nos padroes). */
@@ -52,6 +53,10 @@ object CarregadorCrops {
         if (!Files.exists(arqIdx)) Files.writeString(arqIdx, Exemplos.INDEX_JSON)
         val ri = try { LeitorIndex.ler(Files.readString(arqIdx), "index.json") } catch (e: Exception) { ResultadoIndex(null, listOf("index.json: nao consegui ler (${e.message})")) }
         erros += ri.erros
-        return CropsCarregados(crops, rg.geral ?: Geral(), rn.niveis ?: Niveis.padrao(), erros, eventos, rm.mutacoes, rmu.config ?: ConfigMulches(ccgardens.nucleo.Mulches.padrao()), ri.config ?: ConfigIndex(25, emptyList()))
+        val arqFeira = raiz.resolve("feira.json")
+        if (!Files.exists(arqFeira)) Files.writeString(arqFeira, Exemplos.FEIRA_JSON)
+        val rf = try { LeitorFeira.ler(Files.readString(arqFeira), "feira.json", crops.keys + Exemplos.PADROES.map { it.id }) } catch (e: Exception) { ResultadoFeira(null, listOf("feira.json: nao consegui ler (${e.message})")) }
+        erros += rf.erros
+        return CropsCarregados(crops, rg.geral ?: Geral(), rn.niveis ?: Niveis.padrao(), erros, eventos, rm.mutacoes, rmu.config ?: ConfigMulches(ccgardens.nucleo.Mulches.padrao()), ri.config ?: ConfigIndex(25, emptyList()), rf.config?.let { c -> c.copy(pool = c.pool.filter { it.crop in crops.keys }) } ?: ccgardens.feira.ConfigFeira(600_000, 5, emptyList()))
     }
 }

@@ -31,6 +31,7 @@ class TelaJardim(
     private val indices: ccgardens.nucleo.IndicesJardim,
     private val indexCfg: () -> ccgardens.config.ConfigIndex,
     private val servicoIndice: ccgardens.indice.ServicoIndice,
+    private val feira: ccgardens.feira.ServicoFeira,
 ) : GardenScreenGateway {
 
     fun regras() = RegrasPreco(tetoMultiplicador = geral().tetoMultiplicadorPreco.toDouble())
@@ -84,11 +85,28 @@ class TelaJardim(
         )
     }
 
-    private fun enviar(p: ServerPlayer, abrir: Boolean) { GardenNet.index(p, indexDe(p)); GardenNet.data(p, dados(p, abrir)) }
+    fun feiraDe(p: ServerPlayer): ccclient.api.gardens.GardenFair {
+        val (_, ofertas) = feira.vitrine()
+        return ccclient.api.gardens.GardenFair(feira.restanteMs(), ofertas.take(ccclient.api.gardens.GardenLimits.OFFERS).map { o ->
+            ccclient.api.gardens.GardenOffer(o.crop, "Sementes de " + Exemplos.nomeDe(o.crop), o.preco, feira.disponivel(o), o.cota, o.cota - feira.cotaRestante(p.uuid, o))
+        })
+    }
+
+    private fun enviar(p: ServerPlayer, abrir: Boolean) { GardenNet.fair(p, feiraDe(p)); GardenNet.index(p, indexDe(p)); GardenNet.data(p, dados(p, abrir)) }
 
     fun abrir(p: ServerPlayer) { if (p !is FakePlayer) enviar(p, true) }
 
     override fun refresh(player: ServerPlayer) { if (player !is FakePlayer) enviar(player, false) }
+
+    override fun buy(player: ServerPlayer, buy: ccclient.api.gardens.GardenBuy) {
+        if (player is FakePlayer) return
+        feira.comprar(player.uuid, buy.crop, buy.qty).whenComplete { r, erro ->
+            player.server.execute {
+                GardenNet.result(player, GardenResult(buy.requestId, erro == null && r.ok, (if (erro != null) "Erro na compra; avise um admin." else r.mensagem).take(200)))
+                enviar(player, false)
+            }
+        }
+    }
 
     override fun claim(player: ServerPlayer, claim: ccclient.api.gardens.GardenClaim) {
         if (player is FakePlayer) return

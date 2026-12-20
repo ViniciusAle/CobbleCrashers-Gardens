@@ -273,3 +273,8 @@
 
 - Feito: Index por jogador (cada crop tem a coluna normal e uma por mutacao; descobre ao colher), porcentagem, XP de descoberta por mutacao nova, marcos 25/50/75/100% em `index.json` (coins pelo Eco com chave de idempotencia, itens e comandos), resgate uma vez por marco, aba Index na tela. Comandos de teste: `/jardinagem index descobrir|resetar <jogador>`.
 - Falta: a lista final de recompensas por marco (decisao do dono) e o teste manual 7.4.
+
+### Parte 8: estado (2026-12-20)
+
+- Feito: Feira com estoque global por periodo (sorteio deterministico por periodo e semente do mundo, renova sozinha no relogio de jardim), cota por jogador, compra com reserva na thread do servidor, cobranca pelo Eco com chave unica por pedido (contador gravado), entrega das sementes, devolucao se a entrega falhar, diario de pedidos para recuperar queda no meio. Config `feira.json` (intervalo, vagas, pool com peso, preco, estoque min/max e cota). Aba Feira com contagem regressiva.
+- Falta: o pool, os pesos, os precos, os estoques e as cotas finais (decisao do dono) e o teste manual 8.4 (2 jogadores disputando o ultimo item e reiniciar no meio do periodo).

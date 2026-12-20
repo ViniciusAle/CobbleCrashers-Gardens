@@ -48,6 +48,7 @@ class CcgardensMod {
     @Volatile private var geral: Geral = Geral()
     @Volatile private var niveis: Niveis = Niveis.padrao()
     @Volatile private var mulchConfig = ccgardens.config.ConfigMulches(ccgardens.nucleo.Mulches.padrao())
+    @Volatile private var feiraConfig = ccgardens.feira.ConfigFeira(600_000, 5, emptyList())
     @Volatile private var indexConfig = ccgardens.config.ConfigIndex(25, emptyList())
     @Volatile private var mutConfig = ccgardens.config.ConfigMutacoes(ccgardens.config.ConfigEventos(60_000, 100, emptyList()), emptyList())
     @Volatile private var gateway: GatewayGardens? = null
@@ -55,19 +56,21 @@ class CcgardensMod {
     @Volatile private var relogioSalvo: RelogioSalvo? = null
     @Volatile private var tela: TelaJardim? = null
     @Volatile private var venda: ServicoVenda? = null
+    @Volatile private var feiraServico: ccgardens.feira.ServicoFeira? = null
     @Volatile private var indiceServico: ccgardens.indice.ServicoIndice? = null
     @Volatile private var servidor: MinecraftServer? = null
 
     init {
         NeoForge.EVENT_BUS.addListener<ServerStartingEvent> { iniciar(it.server) }
         NeoForge.EVENT_BUS.addListener<ServerStoppingEvent> { batida() }
-        NeoForge.EVENT_BUS.addListener<ServerStoppedEvent> { relogio = null; relogioSalvo = null; gateway = null; tela = null; venda = null; servidor = null; GardensGateway.current = object : GardensGateway {}; GardenScreenGateway.current = object : GardenScreenGateway {} }
+        NeoForge.EVENT_BUS.addListener<ServerStoppedEvent> { relogio = null; relogioSalvo = null; gateway = null; tela = null; venda = null; feiraServico = null; servidor = null; GardensGateway.current = object : GardensGateway {}; GardenScreenGateway.current = object : GardenScreenGateway {} }
         NeoForge.EVENT_BUS.addListener<ServerTickEvent.Post> { if (it.server.tickCount % 1200 == 0) batida(); if (it.server.tickCount % 20 == 0) gateway?.varrer(it.server) }
         NeoForge.EVENT_BUS.addListener<RegisterCommandsEvent> { ComandoJardinagem({ gateway }, { p -> tela?.abrir(p) != null }).registrar(it.dispatcher) }
         NeoForge.EVENT_BUS.addListener<BlockEvent.BreakEvent> { quebrar(it) }
         NeoForge.EVENT_BUS.addListener<PlayerEvent.PlayerLoggedInEvent> { e ->
             val p = e.entity as? ServerPlayer ?: return@addListener
             gateway?.enviarEventos(p)
+            feiraServico?.entregarPendentes(p.uuid)
             venda?.retirarAvisos(p.uuid)?.forEach { p.sendSystemMessage(Component.literal(it)) }
         }
         LOGGER.info("ccgardens carregado")
@@ -83,6 +86,7 @@ class CcgardensMod {
         mutConfig = ccgardens.config.ConfigMutacoes(lidos.eventos, lidos.mutacoes)
         mulchConfig = lidos.mulches
         indexConfig = lidos.index
+        feiraConfig = lidos.feira
         LOGGER.info("crops carregados: {}", crops.keys)
 
         val armazem = server.overworld().dataStorage
@@ -113,7 +117,13 @@ class CcgardensMod {
         venda = sv
         val si = ccgardens.indice.ServicoIndice(eco, geral.moedaVenda, { indexConfig.marcos }, indices.estado, { j -> tela?.percentualIndex(j) ?: 0 }, { j, marco -> entregarIndex(server, j, marco) }, { indices.setDirty() }, { server.execute(it) })
         indiceServico = si
-        val t = TelaJardim({ crops }, { mutConfig.mutacoes }, { geral }, g, colheita, sv, { p, moeda -> eco.saldo(p.uuid, moeda) }, { m -> eco.moeda(m)?.simbolo ?: m }, indices.estado, { indexConfig }, si)
+        val feiraSalva = armazem.computeIfAbsent(ccgardens.real.FeiraSalva.FABRICA, ccgardens.real.FeiraSalva.NOME)
+        val fs = ccgardens.feira.ServicoFeira(eco, geral.moedaVenda, { feiraConfig }, { server.overworld().seed }, r::agora, feiraSalva.estado, ccgardens.real.EntregaSementes { servidor }, { feiraSalva.setDirty() }, { m ->
+            LOGGER.error(m); servidor?.playerList?.players?.filter { it.hasPermissions(2) }?.forEach { it.sendSystemMessage(Component.literal(m)) }
+        }, { server.execute(it) })
+        fs.recuperar().forEach { LOGGER.warn("recuperacao da feira: {}", it) }
+        feiraServico = fs
+        val t = TelaJardim({ crops }, { mutConfig.mutacoes }, { geral }, g, colheita, sv, { p, moeda -> eco.saldo(p.uuid, moeda) }, { m -> eco.moeda(m)?.simbolo ?: m }, indices.estado, { indexConfig }, si, fs)
         tela = t
         GardenScreenGateway.current = t
     }
