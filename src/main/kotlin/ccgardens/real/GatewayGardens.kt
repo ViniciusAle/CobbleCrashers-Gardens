@@ -258,6 +258,8 @@ class GatewayGardens(
     }
 
     private var ativosAntes: Set<String> = emptySet()
+    private var servidorAtual: net.minecraft.server.MinecraftServer? = null
+    private var ciclosHud = 0
 
     override fun tick(level: ServerLevel, pos: BlockPos, state: BlockState) {
         val bloco = state.block as? CropBlock ?: return
@@ -280,8 +282,11 @@ class GatewayGardens(
      * bloco ou se o chunk mexer). O tempo continua vindo de timestamp; isto so garante que alguem olhe a planta.
      */
     fun varrer(server: net.minecraft.server.MinecraftServer) {
+        servidorAtual = server
         val ativos = eventosAtivos(server)
+        if (ativos == ativosAntes && ativos.isNotEmpty() && ++ciclosHud >= 15) { ciclosHud = 0; ccclient.net.GardenNet.eventsAll(listaEventos(ativos)) }   // reenvia o tempo restante a cada ~15 s
         if (ativos != ativosAntes) {
+            ciclosHud = 0
             ativosAntes = ativos
             ccclient.net.GardenNet.eventsAll(listaEventos(ativos))
             historico.historico.atualizar(relogio.agora(), ativos)
@@ -354,9 +359,25 @@ class GatewayGardens(
     }
 
     /** Os eventos ativos no formato do HUD do cliente. */
-    fun listaEventos(ativos: Set<String>): List<ccclient.api.gardens.GardenEvent> =
-        mut().eventos.eventos.filter { it.id in ativos }.take(ccclient.api.gardens.GardenLimits.EVENTS)
-            .map { ccclient.api.gardens.GardenEvent(it.id.take(32), it.nome.take(64), it.tipo.json) }
+    fun listaEventos(ativos: Set<String>): List<ccclient.api.gardens.GardenEvent> {
+        val over = servidorAtual?.overworld()
+        val forc = forcados.status(relogio.agora())
+        return mut().eventos.eventos.filter { it.id in ativos }.take(ccclient.api.gardens.GardenLimits.EVENTS).map { e ->
+            val resta = if (e.id in forc) forc[e.id] else over?.let { restanteNatural(e.tipo, it) }
+            ccclient.api.gardens.GardenEvent(e.id.take(32), e.nome.take(64), e.tipo.json, resta ?: -1)
+        }
+    }
+
+    /** Estimativa (20 ticks por segundo) de quanto falta para o evento natural acabar. */
+    private fun restanteNatural(tipo: TipoEvento, over: ServerLevel): Long? {
+        val dia = over.dayTime % 24000L
+        val ticks = when (tipo) {
+            TipoEvento.CHUVA -> (over.levelData as? net.minecraft.world.level.storage.ServerLevelData)?.rainTime?.toLong()
+            TipoEvento.LUA_CHEIA -> (23000L - dia).coerceAtLeast(0)
+            TipoEvento.ONDA_DE_CALOR -> 24000L - dia
+        } ?: return null
+        return ticks * 50
+    }
 
     fun enviarEventos(p: ServerPlayer) = ccclient.net.GardenNet.events(p, listaEventos(ativosAntes))
 
