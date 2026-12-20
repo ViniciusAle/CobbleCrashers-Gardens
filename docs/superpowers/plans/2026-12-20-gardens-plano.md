@@ -158,16 +158,16 @@
 
 ---
 
-## Parte 6: mutações por proximidade e cor de outra planta
+## Parte 6: mutações por proximidade e Estranha
 
-**Entrega:** grupo (Robusta), intercalado (cor de outra planta) e coroas; modelos de cor.
+**Entrega:** grupo (Robusta), intercalado (mutação Estranha, cor global) e coroas; modelo estranho.
 **Branch:** `parte-6-proximidade`.
-**Arquivos:** `nucleo/Vizinhanca.kt`, `config/Proximidade.kt`; gerador de cores (10 por crop).
+**Arquivos:** `nucleo/Vizinhanca.kt`, `config/Proximidade.kt`; gerador do modelo estranho (uma cor global).
 
 - [ ] 6.1 Testes que falham: grade 3x3 com plantas maduras e regadas, padrões 2, 4 e 6 vizinhos compatíveis, nível mínimo das coroas, sem varredura fora do tick agendado.
-- [ ] 6.2 Implementar e ligar às mutações `visual=cor_<crop>`.
-- [ ] 6.3 Gerador: texturas de cor por troca de paleta (ou arte do dono).
-- [ ] 6.4 Teste manual: arranjos reais no servidor e conferência de todas as cores no cliente.
+- [ ] 6.2 Implementar e ligar à mutação Estranha (`visual=estranho`).
+- [ ] 6.3 Gerador: textura estranha com uma cor global (parâmetro, ou arte do dono).
+- [ ] 6.4 Teste manual: arranjos reais no servidor e conferência do visual estranho de todos os crops no cliente.
 
 ---
 
@@ -242,7 +242,7 @@
 | 3 | curva de XP, buffs por nível |
 | 4 | preços e tempos dos 10 crops; manter, retirar ou trocar a categoria "Plantações" do ccshop |
 | 5 | eventos e chances; arte dourada; partículas |
-| 6 | arte das cores (ou OK para trocar paleta) |
+| 6 | a cor global do Estranho (ou arte) |
 | 7 | recompensas dos 4 marcos |
 | 8 | pool, pesos, estoques e cotas da Feira |
 | 9 | flores, tabela de cruzamentos, arte |

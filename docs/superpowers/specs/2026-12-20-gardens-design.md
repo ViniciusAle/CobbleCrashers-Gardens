@@ -24,7 +24,7 @@ Contra-metas (o que seria falha mesmo funcionando): automação (farm sem jogado
 |---|---|---|
 | 1 | Bloco real (não Display Entity) para as plantas | Dono |
 | 2 | O mod cliente da rede passa a se chamar `CCClient` (CobbleCrashersClient), id `ccclient`; guarda blocos, itens, texturas, partículas, telas e protocolo. O rename é a **parte 0**, completo: id, pacote, repositório e artefato | Dono |
-| 3 | Mutações que mudam o visual: só Gigantesco, Dourado e cor de outra planta, e só no estágio final. As outras são partículas e etiqueta do item | Dono |
+| 3 | Mutações que mudam o visual: só Gigantesco, Dourado e **Estranha**, e só no estágio final. As outras são partículas e etiqueta do item. A cruza de plantas diferentes vira a mutação **Estranha**, com **uma cor global** no modelo (não uma cor por planta vizinha) para reduzir modelos | Dono |
 | 4 | Venda da colheita só pelo `/jardinagem` (aba Vender), preço calculado no Gardens, pago pela API do Eco | Dono |
 | 5 | Feira com estoque global compartilhado e limite de compra por jogador, configurável por semente | Dono |
 | 6 | Tudo em `coins` (sementes e venda) | Dono |
@@ -80,11 +80,11 @@ Um bloco por crop (`ccclient:wheat`, `ccclient:carrot`, ...), todos da mesma cla
 | `age` | 0, 1, 2 | broto, crescendo, maduro |
 | `agua` | `ok`, `baixa`, `seca` | ícone e solo; só a **exibição**. A hidratação exata (0 a 5) fica no BlockEntity |
 | `gigante` | verdadeiro ou falso | modelo `giant` (só faz sentido com `age=2`) |
-| `visual` | `normal`, `dourado`, `cor_<crop>` (10 cores) | textura trocada (só faz sentido com `age=2`) |
+| `visual` | `normal`, `dourado`, `estranho` | textura trocada; `estranho` usa **uma cor global** igual para todas as plantas (só faz sentido com `age=2`) |
 
-**Esclarecimento importante sobre estados:** as propriedades formam um produto completo (3 × 3 × 2 × 12 = 216 estados por crop, uns 2.160 no total), mesmo com "mutação só no estágio final". O que o "só no estágio final" corta é a quantidade de **modelos**: no blockstate JSON os estados com `age` 0 e 1 apontam todos para o mesmo modelo (por `agua` muda só o solo), e só o estágio final tem as variantes `gigante` e `visual`. Por crop: 2 modelos de broto e crescendo, mais 24 de estágio final (12 visuais × 2 tamanhos). O gerador produz tudo por troca de textura (ver 7).
+**Esclarecimento importante sobre estados:** as propriedades formam um produto completo (3 × 3 × 2 × 3 = 54 estados por crop, uns 540 no total), mesmo com "mutação só no estágio final". O que o "só no estágio final" corta é a quantidade de **modelos**: no blockstate JSON os estados com `age` 0 e 1 apontam todos para o mesmo modelo (por `agua` muda só o solo), e só o estágio final tem as variantes `gigante` e `visual`. Por crop: 2 modelos de broto e crescendo, mais 6 de estágio final (3 visuais × 2 tamanhos), ou seja, 8 modelos por crop. O gerador produz tudo por troca de textura (ver 7).
 
-**[Minha] `visual` é uma só propriedade.** Dourado e cor de outra planta não aparecem juntos na mesma planta (o jogador vê a de maior prioridade, configurável). Gigantesco combina com qualquer um. Os **dados** da planta guardam todas as mutações, então o preço soma todas; só o visual escolhe uma. Isso corta o número de modelos de 40 para 24 por crop.
+**[Minha] `visual` é uma só propriedade.** Dourado e Estranho não aparecem juntos na mesma planta (o jogador vê a de maior prioridade, configurável). Gigantesco combina com qualquer um. Os **dados** da planta guardam todas as mutações, então o preço soma todas; só o visual escolhe uma. Com a cor global do Estranho, são 8 modelos por crop (em vez de 26 com uma cor por planta vizinha).
 
 **[Minha] Plantas altas.** Trigo e centeio têm modelo de 2 blocos de altura (estágios com 22 e 31 unidades de altura). Regra: o config do crop tem `precisa_espaco_acima`; ao plantar, o bloco de cima tem de estar livre (ar). Não cria meio bloco, não protege depois: se alguém colocar um bloco em cima, o modelo só atravessa o bloco. Alternativa descartada: cortar o modelo em 16 (perde o desenho).
 
@@ -140,11 +140,11 @@ O estado do bloco (`age`, `agua`, `gigante`, `visual`) é derivado desses dados 
 Rolada **na colheita**: `chance_2 = base2 + nivel × k + bônus do mulch rich`, e do mesmo jeito a de 3 estrelas; um único sorteio por colheita. Multiplicadores do GDD como padrão: 1,0 / 1,5 / 2,5. Tudo no JSON.
 
 ### 4.5 Mutações
-Cada mutação é uma entrada do arquivo de mutações com: id, nome, `price_multiplier`, visual (nenhum, dourado ou cor), prioridade de visual, fonte (tempo, evento, proximidade, super crop) e chance.
+Cada mutação é uma entrada do arquivo de mutações com: id, nome, `price_multiplier`, visual (nenhum, dourado ou estranho), prioridade de visual, fonte (tempo, evento, proximidade, super crop) e chance.
 
 - **Tempo e eventos:** a cada `tick_interval_seconds` com a planta regada (e madura, conforme o config), cada evento ativo faz uma rolagem. Eventos iniciais: Chuva (clima do jogo; só em planta com céu aberto), Lua Cheia (fase da lua e noite), Onda de Calor (evento próprio do Gardens, sorteado por dia de jogo, com duração). Lista e chances no `events.json` (exemplo do GDD).
 - **Super Crop "Gigantesco":** checagem periódica enquanto a planta está madura e regada; chance do config do crop, mais bônus (mulch coarse, nível, ajuda dos vizinhos). O modelo gigante é o do `giant` que já existe.
-- **Proximidade:** grade 3x3 em volta da planta madura e regada, checada no mesmo tick agendado, sem varrer o mundo. Três padrões: **grupo** (mesma crop vizinha, chance de "Robusta"), **intercalado** (crop diferente vizinha, chance de visual "cor de outra planta"), **coroas** (2, 4 ou 6 plantas compatíveis nos 8 vizinhos, exige nível mínimo). Vem da parte 6 do plano.
+- **Proximidade:** grade 3x3 em volta da planta madura e regada, checada no mesmo tick agendado, sem varrer o mundo. Três padrões: **grupo** (mesma crop vizinha, chance de "Robusta"), **intercalado** (crop diferente vizinha, chance da mutação **Estranha**, que tinge a planta com a cor global; vale qualquer par de crops diferentes e a receita "trigo com cor de beterraba" do GDD deixa de existir), **coroas** (2, 4 ou 6 plantas compatíveis nos 8 vizinhos, exige nível mínimo). Vem da parte 6 do plano.
 - **Cumulativas:** a planta pode ter várias. **[Dono]** O preço multiplica todas. Como isso cresce muito, há um **teto** no preço final (`max_price_multiplier`), padrão **50× o preço base** **[Minha]**; o dono pode tirar o teto.
 
 ### 4.6 Mulches
@@ -228,7 +228,7 @@ Inventário do repositório hoje:
 O que muda no gerador (parte 1 e 2 do plano):
 - Parametrizar namespace (`ccclient`) e saída por argumento; **não apagar** a pasta de saída inteira; só os arquivos que ele mesmo gera.
 - Acrescentar `"render_type": "minecraft:cutout"` aos modelos.
-- Gerar os modelos de estágio final por troca de textura (dourado, 10 cores, gigante).
+- Gerar os modelos de estágio final por troca de textura (dourado, estranho com a cor global, gigante; a cor global é um parâmetro do gerador).
 - Caminho: a saída vai para `assets/ccclient/` do repositório do ccclient; o Gardens guarda o gerador e a arte-fonte.
 
 Arte nova que o dono ou o Pixellab precisa fornecer: ver 11.
@@ -270,7 +270,7 @@ Tarefa à parte, com o CC Menu como repositório. Lista do que muda:
 
 - **Lista final dos 10 crops** (hoje: trigo, centeio, cenoura, chirívia, rabanete, beterraba, batata, morango, mirtilo, oxicoco) e, para cada, preço base, tempo de crescimento e duração da água. Posso sugerir uma tabela de partida na parte 4.
 - **Flores** que existem, a **tabela de cruzamentos** (flor A, flor B, geração 1, geração 2, cor final) e a arte.
-- **Arte nova:** ícone do regador e item regador; ícone de água (cheio, fraco); ícone `!`; item de semente e item de colheita por crop; texturas de cor (10) e dourada por crop (se o gerador não resolver só com tinta); gotas, brilho e estrelas; ícones de aba e de mulch na tela; retratos das 4 abas se quiser no estilo dos cards.
+- **Arte nova:** ícone do regador e item regador; ícone de água (cheio, fraco); ícone `!`; item de semente e item de colheita por crop; a cor global do Estranho e a dourada (o gerador aplica nas 10 plantas; arte à mão por crop só se o resultado ficar feio); gotas, brilho e estrelas; ícones de aba e de mulch na tela; retratos das 4 abas se quiser no estilo dos cards.
 - **Eventos:** lista e chances iniciais (Chuva, Lua Cheia, Onda de Calor) e se há eventos próprios de calendário.
 - **Recompensas do Index** (25, 50, 75, 100%): coins, itens, comandos de admin (cosméticos).
 - **Tabela de níveis e XP** se não gostar da curva padrão.
@@ -284,7 +284,7 @@ Tarefa à parte, com o CC Menu como repositório. Lista do que muda:
 4. Loamy: +20% de XP base na colheita, com teto.
 5. Ajudantes: nível mínimo 3, hidratação em 2 ou menos, um por planta, bônus de +50% da chance, até a colheita.
 6. Ícone da água visível a 12 blocos; holograma só ao olhar.
-7. `visual` é uma só propriedade (dourado ou cor, não os dois juntos); gigantesco combina com qualquer um.
+7. `visual` é uma só propriedade (dourado ou estranho, não os dois juntos); gigantesco combina com qualquer um.
 8. Plantas altas exigem espaço livre acima ao plantar.
 9. Sem rebrota na v1; sem temporadas na v1.
 10. Plantio só em terra arada.
@@ -299,7 +299,7 @@ Tarefa à parte, com o CC Menu como repositório. Lista do que muda:
 | Muitas plantas pesam | sem ticker por tick; um tick agendado por planta a cada alguns minutos; limite de plantas por nível; teste de carga na parte 10 |
 | Chunk descarregado perde o histórico de eventos | histórico de janelas em SavedData; teto de rolagens no catch-up |
 | Contagem de plantas fora do chunk | índice por dono em SavedData, conferido ao carregar |
-| 2.160 estados de bloco | aceitável; o custo real é o número de modelos (24+2 por crop, gerados) |
+| 540 estados de bloco | aceitável; o custo real é o número de modelos (8 por crop, gerados) |
 | Dependência do ccshop do ccclient | ccclient e ccshop saem juntos; prefixo antigo aceito |
 | Exploit de ajuda dos vizinhos com contas falsas | travas da 4.2 e nível mínimo |
 | Exploit da Feira | reserva de estoque na thread do servidor, cota por jogador, chave de idempotência por pedido |
