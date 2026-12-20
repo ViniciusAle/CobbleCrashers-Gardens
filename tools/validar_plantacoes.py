@@ -44,7 +44,7 @@ def validar(saida, crops):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--saida", required=True)
-    ap.add_argument("--crops", default="wheat")
+    ap.add_argument("--crops", default="wheat,rye,carrot,parsnip,radish,beetroot,potato,strawberry,blueberry,cranberry")
     a = ap.parse_args(argv)
     erros = validar(a.saida, [c for c in a.crops.split(",") if c])
     for e in erros: print("ERRO:", e)

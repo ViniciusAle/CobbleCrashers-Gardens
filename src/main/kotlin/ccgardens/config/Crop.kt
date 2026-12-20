@@ -62,7 +62,9 @@ val Exemplos.GERAL_JSON: String get() = """
   "ajuda_jogadores": 5,
   "ajuda_hidratacao_max": 2,
   "ajuda_nivel_minimo": 3,
-  "ajuda_bonus_percent": 50
+  "ajuda_bonus_percent": 50,
+  "moeda_venda": "coins",
+  "max_price_multiplier": 50
 }
 """.trimStart()
 

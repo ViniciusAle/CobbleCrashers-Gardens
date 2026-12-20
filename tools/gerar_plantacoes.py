@@ -212,7 +212,18 @@ def blockstate(cid):
     with open(os.path.join(BST, f"{cid}.json"), "w", encoding="utf-8") as f: json.dump({"variants": v}, f, indent=2)
 
 # Texturas provisorias dos itens (vanilla) ate o dono fornecer a arte; so o trigo por enquanto.
-ITEM_TEX = {"wheat": ("minecraft:item/wheat_seeds", "minecraft:item/wheat")}
+ITEM_TEX = {
+    "wheat": ("minecraft:item/wheat_seeds", "minecraft:item/wheat"),
+    "rye": ("minecraft:item/wheat_seeds", "minecraft:item/wheat"),
+    "carrot": ("minecraft:item/wheat_seeds", "minecraft:item/carrot"),
+    "parsnip": ("minecraft:item/wheat_seeds", "minecraft:item/golden_carrot"),
+    "radish": ("minecraft:item/beetroot_seeds", "minecraft:item/beetroot"),
+    "beetroot": ("minecraft:item/beetroot_seeds", "minecraft:item/beetroot"),
+    "potato": ("minecraft:item/wheat_seeds", "minecraft:item/potato"),
+    "strawberry": ("minecraft:item/melon_seeds", "minecraft:item/sweet_berries"),
+    "blueberry": ("minecraft:item/pumpkin_seeds", "minecraft:item/sweet_berries"),
+    "cranberry": ("minecraft:item/melon_seeds", "minecraft:item/glow_berries"),
+}
 
 def item_models(cid):
     sem, col = ITEM_TEX[cid]
@@ -676,7 +687,7 @@ def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser(description="Gera modelos, texturas e blockstates das plantacoes.")
     ap.add_argument("--saida", required=True, help="raiz de recursos do ccclient (contem assets/)")
-    ap.add_argument("--crops", default="wheat", help="lista separada por virgula (padrao: wheat)")
+    ap.add_argument("--crops", default="wheat,rye,carrot,parsnip,radish,beetroot,potato,strawberry,blueberry,cranberry", help="lista separada por virgula (padrao: os 10)")
     args = ap.parse_args(argv)
     configurar(args.saida)
     order = ['wheat','rye','carrot','parsnip','radish','beetroot','potato','strawberry','blueberry','cranberry']

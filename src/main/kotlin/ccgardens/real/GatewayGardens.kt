@@ -175,6 +175,13 @@ class GatewayGardens(
     // --- perfil e manutencao
     fun nivelDe(jogador: UUID): Int = niveis().situacao(perfis.perfis.xp(jogador)).nivel
 
+    /** Nivel, XP e plantas de [jogador], para a tela. xpProximo = 0 no nivel maximo. */
+    fun resumo(jogador: UUID): ResumoJardim {
+        val n = niveis()
+        val s = n.situacao(perfis.perfis.xp(jogador))
+        return ResumoJardim(s.nivel, s.xpNoNivel, s.xpParaProximo ?: 0L, indice.indice.contar(jogador), n.limite(s.nivel))
+    }
+
     /** As linhas do `/jardinagem perfil`. */
     fun perfilTexto(jogador: UUID): List<String> {
         val n = niveis()
@@ -252,7 +259,10 @@ class GatewayGardens(
         return InteractionResult.CONSUME
     }
 
-    private fun nome(id: String) = when (id) { "wheat" -> "Trigo"; else -> id }
+    private fun nome(id: String) = ccgardens.config.Exemplos.nomeDe(id)
 
 
 }
+
+/** O que a tela Perfil mostra. */
+data class ResumoJardim(val nivel: Int, val xp: Long, val xpProximo: Long, val plantas: Int, val limite: Int)

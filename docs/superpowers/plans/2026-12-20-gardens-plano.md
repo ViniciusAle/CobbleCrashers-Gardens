@@ -251,3 +251,9 @@
 | 8 | pool, pesos, estoques e cotas da Feira |
 | 9 | flores, tabela de cruzamentos, arte |
 | 10 | aprovar o balanceamento final |
+
+### Parte 4: estado (2026-12-20)
+
+- Feito e testado em build: `Preco` (teto 50x, arredonda para baixo), `ServicoVenda` + diario (recuperacao sem pagar duas vezes), 10 crops de exemplo com preco base, payloads `ccclient:gardens_*` com limites nos codecs, tela `/jardinagem` (abas Perfil e Vender), ccclient 0.9.0 e ccgardens 0.4.0, `docs/tabela-de-precos.md`.
+- Falta jogar (4.7): vender, cliente adulterado, sem saldo, inventario diferente; e conferir a tela em mais de uma escala de GUI (4.8).
+- Mutacoes ainda nao existem: colheita com mutacao nao entra na venda (parte 5).

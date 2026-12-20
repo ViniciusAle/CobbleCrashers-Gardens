@@ -10,6 +10,13 @@ import ccgardens.nucleo.Relogio
 import ccgardens.comando.ComandoJardinagem
 import ccgardens.nucleo.Niveis
 import ccgardens.real.GatewayGardens
+import ccgardens.real.ColheitaInventario
+import ccgardens.real.TelaJardim
+import ccgardens.venda.DiarioVendaArquivo
+import ccgardens.venda.ServicoVenda
+import ccecon.api.Ccecon
+import ccclient.net.GardenScreenGateway
+import net.neoforged.neoforge.event.entity.player.PlayerEvent
 import ccgardens.real.PerfisSalvo
 import ccgardens.real.IndiceSalvo
 import ccgardens.real.PlantaNbt
@@ -43,14 +50,21 @@ class CcgardensMod {
     @Volatile private var gateway: GatewayGardens? = null
     @Volatile private var relogio: Relogio? = null
     @Volatile private var relogioSalvo: RelogioSalvo? = null
+    @Volatile private var tela: TelaJardim? = null
+    @Volatile private var venda: ServicoVenda? = null
+    @Volatile private var servidor: MinecraftServer? = null
 
     init {
         NeoForge.EVENT_BUS.addListener<ServerStartingEvent> { iniciar(it.server) }
         NeoForge.EVENT_BUS.addListener<ServerStoppingEvent> { batida() }
-        NeoForge.EVENT_BUS.addListener<ServerStoppedEvent> { relogio = null; relogioSalvo = null; gateway = null; GardensGateway.current = object : GardensGateway {} }
+        NeoForge.EVENT_BUS.addListener<ServerStoppedEvent> { relogio = null; relogioSalvo = null; gateway = null; tela = null; venda = null; servidor = null; GardensGateway.current = object : GardensGateway {}; GardenScreenGateway.current = object : GardenScreenGateway {} }
         NeoForge.EVENT_BUS.addListener<ServerTickEvent.Post> { if (it.server.tickCount % 1200 == 0) batida() }
-        NeoForge.EVENT_BUS.addListener<RegisterCommandsEvent> { ComandoJardinagem { gateway }.registrar(it.dispatcher) }
+        NeoForge.EVENT_BUS.addListener<RegisterCommandsEvent> { ComandoJardinagem({ gateway }, { p -> tela?.abrir(p) != null }).registrar(it.dispatcher) }
         NeoForge.EVENT_BUS.addListener<BlockEvent.BreakEvent> { quebrar(it) }
+        NeoForge.EVENT_BUS.addListener<PlayerEvent.PlayerLoggedInEvent> { e ->
+            val p = e.entity as? ServerPlayer ?: return@addListener
+            venda?.retirarAvisos(p.uuid)?.forEach { p.sendSystemMessage(Component.literal(it)) }
+        }
         LOGGER.info("ccgardens carregado")
     }
 
@@ -76,6 +90,19 @@ class CcgardensMod {
         val g = GatewayGardens({ crops }, { geral }, { niveis }, perfis, r, indice)
         gateway = g
         GardensGateway.current = g
+
+        servidor = server
+        val eco = Ccecon.api()
+        val colheita = ColheitaInventario { servidor }
+        val diario = DiarioVendaArquivo(FMLPaths.GAMEDIR.get().resolve("ccgardens").resolve("vendas.jsonl"))
+        val sv = ServicoVenda(eco, colheita, { c, e -> tela?.preco(c, e) }, geral.moedaVenda, System::currentTimeMillis, diario, { m ->
+            LOGGER.error(m); servidor?.playerList?.players?.filter { it.hasPermissions(2) }?.forEach { it.sendSystemMessage(Component.literal(m)) }
+        }, { server.execute(it) })
+        sv.recuperar().forEach { LOGGER.warn("recuperacao de venda: {}", it) }
+        venda = sv
+        val t = TelaJardim({ crops }, { geral }, g, colheita, sv, { p, moeda -> eco.saldo(p.uuid, moeda) }, { m -> eco.moeda(m)?.simbolo ?: m })
+        tela = t
+        GardenScreenGateway.current = t
     }
 
     private fun batida() {

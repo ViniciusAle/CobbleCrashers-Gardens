@@ -8,11 +8,15 @@ import net.minecraft.commands.Commands
 import net.minecraft.commands.arguments.EntityArgument
 import net.minecraft.network.chat.Component
 
-/** `/jardinagem perfil` (todos) e, para admins (nivel 2), `recontar <jogador>` e `xp dar <jogador> <quantidade>`. */
-class ComandoJardinagem(private val gateway: () -> GatewayGardens?) {
+/** `/jardinagem` (abre a tela de perfil e venda), `/jardinagem perfil` (todos) e, para admins (nivel 2), `recontar <jogador>` e `xp dar <jogador> <quantidade>`. */
+class ComandoJardinagem(private val gateway: () -> GatewayGardens?, private val abrir: (net.minecraft.server.level.ServerPlayer) -> Boolean = { false }) {
     fun registrar(d: CommandDispatcher<CommandSourceStack>) {
         d.register(
             Commands.literal("jardinagem")
+                .executes { ctx ->
+                    if (!abrir(ctx.source.playerOrException)) return@executes semJardim(ctx.source)
+                    1
+                }
                 .then(Commands.literal("perfil").executes { ctx ->
                     val g = gateway() ?: return@executes semJardim(ctx.source)
                     g.perfilTexto(ctx.source.playerOrException.uuid).forEach { l -> ctx.source.sendSuccess({ Component.literal(l) }, false) }

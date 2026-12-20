@@ -39,4 +39,12 @@ class LeitorGeralTest {
     @Test fun oExemploEmbutidoEValido() {
         assertEquals(emptyList(), LeitorGeral.ler(Exemplos.GERAL_JSON, arquivo).erros)
     }
+
+    @Test fun moedaETetoDeVendaTemPadraoEPodemMudar() {
+        val padrao = LeitorGeral.ler("{}", "geral.json").geral!!
+        assertEquals("coins", padrao.moedaVenda); assertEquals(50, padrao.tetoMultiplicadorPreco)
+        val g = LeitorGeral.ler("""{"moeda_venda": "gemas", "max_price_multiplier": 10}""", "geral.json").geral!!
+        assertEquals("gemas", g.moedaVenda); assertEquals(10, g.tetoMultiplicadorPreco)
+        assertEquals(null, LeitorGeral.ler("""{"moeda_venda": 3}""", "geral.json").geral)
+    }
 }
