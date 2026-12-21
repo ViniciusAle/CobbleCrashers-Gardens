@@ -15,6 +15,12 @@ repositories {
         name = 'KotlinForForge'
         url = 'https://thedarkcolour.github.io/KotlinForForge/'
     }
+    // GeckoLib: the ccclient jar needs it (the animated watering can); only resolved for the tests and the dev runs
+    maven {
+        name = 'GeckoLib'
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content { includeGroupByRegex("software\\.bernie.*") }
+    }
 }
 
 base {
