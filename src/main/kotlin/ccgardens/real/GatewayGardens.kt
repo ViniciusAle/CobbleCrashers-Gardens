@@ -47,7 +47,8 @@ import net.minecraft.world.item.component.CustomData
 import net.minecraft.world.item.component.ItemLore
 import net.minecraft.core.component.DataComponents
 import ccclient.block.Agua
-import ccclient.item.WateringCanItem
+import ccgardens.nucleo.DefRegador
+import ccgardens.nucleo.Regadores
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
@@ -417,42 +418,91 @@ class GatewayGardens(
         if (indice.indice.remover(pos(level, pos)) != null) indice.setDirty()
     }
 
-    override fun water(player: ServerPlayer, level: ServerLevel, pos: BlockPos, state: BlockState, hand: InteractionHand): InteractionResult {
-        if (player is FakePlayer) return InteractionResult.FAIL
-        val lata = player.getItemInHand(hand)
-        if (lata.item !is WateringCanItem) return InteractionResult.PASS
-        val be = level.getBlockEntity(pos) as? CropBlockEntity ?: return InteractionResult.PASS
-        val planta0 = PlantaNbt.ler(be.dados) ?: return InteractionResult.PASS
-        val cfg = crops()[planta0.crop] ?: return negar(player, "Esta planta está desativada na configuração.")
-        val carga = cargaDe(lata)
-        if (carga <= 0) return negar(player, "Regador vazio: clique numa fonte de água para encher.")
+    /** O tier do regador pelo tipo do item (a capacidade e a area vem do geral.json, nunca do custom_data). */
+    private fun tierDe(item: net.minecraft.world.item.Item): String? = when (item) {
+        GardensRegistry.WATERING_CAN.get() -> "brass"
+        GardensRegistry.WATERING_CAN_IRON.get() -> "iron"
+        GardensRegistry.WATERING_CAN_GOLD.get() -> "gold"
+        GardensRegistry.WATERING_CAN_DIAMOND.get() -> "diamond"
+        else -> null
+    }
 
-        val agora = relogio.agora()
+    private fun defRegador(lata: ItemStack): DefRegador? = tierDe(lata.item)?.let { geral().regadores[it] ?: Regadores.padroes()[it] }
+
+    private enum class Rega { REGADA, CHEIA, INVALIDA }
+
+    /** Rega a planta de [pos] se for uma planta valida que precisa de agua; quem rega e [player] (a regra dos ajudantes vale planta a planta). */
+    private fun regarUma(player: ServerPlayer, level: ServerLevel, pos: BlockPos, agora: Long): Rega {
+        val state = level.getBlockState(pos)
+        val bloco = state.block as? CropBlock ?: return Rega.INVALIDA
+        val be = level.getBlockEntity(pos) as? CropBlockEntity ?: return Rega.INVALIDA
+        val planta0 = PlantaNbt.ler(be.dados) ?: return Rega.INVALIDA
+        val cfg = crops()[planta0.crop] ?: return Rega.INVALIDA
         val regras = regrasDe(cfg, planta0)
         val planta = Avanco.avancar(planta0, agora, regras)
         val antes = Hidratacao.nivel(planta.aguaAte, agora, regras.duracaoAguaMs)
-        if (antes >= Hidratacao.MAXIMO) return negar(player, "Esta planta já está bem regada.")
-
+        if (antes >= Hidratacao.MAXIMO) return Rega.CHEIA
         val ajuda = Ajuda.registrar(EstadoAjuda(planta.ajudantes, planta.bonusAjuda), planta.dono, player.uuid, antes, nivelDe(player.uuid), geral().regrasAjuda())
         val nova = Hidratacao.regar(planta, agora, regras.duracaoAguaMs).copy(ajudantes = ajuda.ajudantes, bonusAjuda = ajuda.bonus)
         be.dados = PlantaNbt.escrever(nova)
-        if (!player.isCreative) guardarCarga(lata, carga - 1, geral().regadorCapacidade)
         atualizarVisual(level, pos, state, nova, cfg)
-        agendar(level, pos, state.block as CropBlock, nova, cfg)
+        agendar(level, pos, bloco, nova, cfg)
         level.sendParticles(ParticleTypes.SPLASH, pos.x + 0.5, pos.y + 0.8, pos.z + 0.5, 12, 0.3, 0.3, 0.3, 0.0)
-        level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 0.4f, 1.3f)
         if (ajuda.bonus && !planta.bonusAjuda) player.displayClientMessage(Component.literal("Ajuda dos vizinhos completa: a planta ganhou um bônus!"), true)
+        return Rega.REGADA
+    }
+
+    override fun water(player: ServerPlayer, level: ServerLevel, pos: BlockPos, state: BlockState, hand: InteractionHand): InteractionResult {
+        if (player is FakePlayer) return InteractionResult.FAIL
+        val lata = player.getItemInHand(hand)
+        val def = defRegador(lata) ?: return InteractionResult.PASS
+        val be = level.getBlockEntity(pos) as? CropBlockEntity ?: return InteractionResult.PASS
+        val planta0 = PlantaNbt.ler(be.dados) ?: return InteractionResult.PASS
+        crops()[planta0.crop] ?: return negar(player, "Esta planta está desativada na configuração.")
+        var carga = minOf(cargaDe(lata), def.capacidade)
+        if (carga <= 0 && !player.isCreative) return negar(player, "Regador vazio: clique numa fonte de água para encher.")
+
+        val agora = relogio.agora()
+        val dir = player.direction
+        var regadas = 0; var semAgua = 0; var cheias = 0
+        for ((ox, oz) in Regadores.deslocamentos(def.area, dir.stepX, dir.stepZ)) {
+            val alvo = pos.offset(ox, 0, oz)
+            if (carga <= 0 && !player.isCreative) {
+                // sem agua: so conta as que ainda precisariam, para avisar
+                if (precisaAgua(level, alvo, agora)) semAgua++
+                continue
+            }
+            when (regarUma(player, level, alvo, agora)) {
+                Rega.REGADA -> { regadas++; if (!player.isCreative) carga-- }
+                Rega.CHEIA -> cheias++
+                Rega.INVALIDA -> {}
+            }
+        }
+        if (regadas == 0) return negar(player, if (cheias > 0) "Esta planta já está bem regada." else "Não há planta para regar aqui.")
+        if (!player.isCreative) guardarCarga(lata, carga, def.capacidade)
+        level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 0.4f, 1.3f)
+        if (semAgua > 0) player.displayClientMessage(Component.literal("Acabou a água: regou $regadas e faltaram $semAgua. Encha o regador numa fonte."), true)
         return InteractionResult.SUCCESS
+    }
+
+    /** True se em [pos] ha uma planta valida que ainda aceitaria agua. */
+    private fun precisaAgua(level: ServerLevel, pos: BlockPos, agora: Long): Boolean {
+        if (level.getBlockState(pos).block !is CropBlock) return false
+        val be = level.getBlockEntity(pos) as? CropBlockEntity ?: return false
+        val p0 = PlantaNbt.ler(be.dados) ?: return false
+        val cfg = crops()[p0.crop] ?: return false
+        val regras = regrasDe(cfg, p0)
+        return Hidratacao.nivel(Avanco.avancar(p0, agora, regras).aguaAte, agora, regras.duracaoAguaMs) < Hidratacao.MAXIMO
     }
 
     override fun refill(player: ServerPlayer, level: ServerLevel, hand: InteractionHand, source: BlockPos): InteractionResult {
         if (player is FakePlayer) return InteractionResult.FAIL
         val lata = player.getItemInHand(hand)
-        if (lata.item !is WateringCanItem) return InteractionResult.PASS
+        val def = defRegador(lata) ?: return InteractionResult.PASS
         val fluido = level.getFluidState(source)
         if (!fluido.isSource || !fluido.`is`(net.minecraft.tags.FluidTags.WATER)) return InteractionResult.PASS
         if (!player.mayInteract(level, source)) return InteractionResult.FAIL
-        val cap = geral().regadorCapacidade
+        val cap = def.capacidade
         if (cargaDe(lata) >= cap) return negar(player, "O regador já está cheio.")
         guardarCarga(lata, cap, cap)
         level.playSound(null, source, SoundEvents.BUCKET_FILL, SoundSource.PLAYERS, 0.8f, 1.2f)
@@ -518,7 +568,7 @@ class GatewayGardens(
     fun indexDescobrirTudo(j: UUID) { indices.estado.descobrirTudo(j, crops().keys, mut().mutacoes.map { it.id }); indices.setDirty(); rede.descobrir(j, indices.estado.descobertas(j)) }
     fun indexResetar(j: UUID) { indices.estado.resetar(j); indices.setDirty(); rede.resetarIndex(j) }
 
-    fun forcarEvento(id: String, minutos: Int?) = forcados.forcar(id, minutos?.let { it * 60_000L }, relogio.agora())
+    fun forcarEvento(id: String, minutos: Int?) = forcados.substituir(id, minutos?.let { it * 60_000L }, relogio.agora())
 
     fun impulsoDefinir(mult: Double, minutos: Int?) = impulso.definir(mult, minutos?.let { it * 60_000L }, relogio.agora())
 

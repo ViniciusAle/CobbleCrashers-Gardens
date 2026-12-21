@@ -72,7 +72,13 @@ val Exemplos.GERAL_JSON: String get() = """
   "ajuda_nivel_minimo": 3,
   "ajuda_bonus_percent": 50,
   "moeda_venda": "coins",
-  "max_price_multiplier": 50
+  "max_price_multiplier": 50,
+  "regadores": {
+    "brass":   { "capacity": 20,  "area": "1x1" },
+    "iron":    { "capacity": 40,  "area": "2x1" },
+    "gold":    { "capacity": 70,  "area": "3x1" },
+    "diamond": { "capacity": 120, "area": "3x3" }
+  }
 }
 """.trimStart()
 

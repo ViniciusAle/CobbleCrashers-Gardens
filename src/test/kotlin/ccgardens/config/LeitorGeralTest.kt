@@ -47,4 +47,29 @@ class LeitorGeralTest {
         assertEquals("gemas", g.moedaVenda); assertEquals(10, g.tetoMultiplicadorPreco)
         assertEquals(null, LeitorGeral.ler("""{"moeda_venda": 3}""", "geral.json").geral)
     }
+
+    @Test fun regadoresTemPadroesPorTier() {
+        val g = LeitorGeral.ler("{}", arquivo).geral!!
+        assertEquals(listOf(20, 40, 70, 120), g.regadores.values.map { it.capacidade })
+        assertEquals(ccgardens.nucleo.AreaRega.TRES_X_TRES, g.regadores.getValue("diamond").area)
+    }
+
+    @Test fun regadoresLeCapacidadeEAreaEMantemOsOutros() {
+        val g = LeitorGeral.ler("""{"regadores": {"iron": {"capacity": 50}, "gold": {"area": "2x1"}}}""", arquivo).geral!!
+        assertEquals(50, g.regadores.getValue("iron").capacidade); assertEquals(ccgardens.nucleo.AreaRega.DOIS, g.regadores.getValue("iron").area)
+        assertEquals(70, g.regadores.getValue("gold").capacidade); assertEquals(ccgardens.nucleo.AreaRega.DOIS, g.regadores.getValue("gold").area)
+        assertEquals(20, g.regadores.getValue("brass").capacidade)
+    }
+
+    @Test fun regadorCapacidadeAntigaValeParaOLatao() {
+        assertEquals(8, LeitorGeral.ler("""{"regador_capacidade": 8}""", arquivo).geral!!.regadores.getValue("brass").capacidade)
+    }
+
+    @Test fun regadoresAcumulaErros() {
+        val r = LeitorGeral.ler("""{"regadores": {"iron": {"capacity": 0, "area": "5x5"}, "gold": {"capacity": "x"}, "cobre": {}, "diamond": 3}}""", arquivo)
+        assertNull(r.geral)
+        assertEquals(5, r.erros.size, r.erros.toString())
+        assertTrue(r.erros.all { it.startsWith("geral.json: ") })
+        assertNull(LeitorGeral.ler("""{"regadores": 3}""", arquivo).geral)
+    }
 }
