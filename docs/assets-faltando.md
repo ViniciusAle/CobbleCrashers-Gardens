@@ -12,7 +12,7 @@ Convenções:
 
 | Grupo | Total | Situação |
 |---|---|---|
-| Texturas de item (sementes, colheitas, regador) | 35 | **faltam** (hoje usam vanilla) |
+| Texturas de item (sementes, colheitas, regador) | 35 | **20 prontas** (10 sementes e 10 colheitas dos crops, ainda fora do repositório); **faltam 15**: 7 sementes e 7 colheitas das flores, e o regador |
 | Modelos de item próprios | 35 | existem, mas apontam para texturas vanilla; passam a apontar para `ccclient:item/<id>` |
 | Plantas e flores (blocos, modelos, texturas) | 17 | existem (geradas); arte final opcional |
 | Ícones, partículas, telas, sons | veja seções 3 a 7 | **faltam** |
@@ -23,18 +23,20 @@ Cada linha: textura nova `textures/item/<id>.png` e o modelo `models/item/<id>.j
 
 ### 1.1 Sementes e colheitas dos crops
 
+20 texturas 16x16 já feitas pelo dono (numeradas 1 a 20 na conversa). A numeração abaixo é a **minha leitura** das imagens: colheitas 1 a 9 e 20, sacos de semente 10 a 19. Os `(conferir)` são palpites sobre qual saco é de qual planta. Falta copiar os PNGs para `textures/item/` com os nomes certos e trocar os modelos.
+
 | Planta | Semente (textura) | Semente (modelo) | Colheita (textura) | Colheita (modelo) |
 |---|---|---|---|---|
-| Trigo | [ ] `wheat_seeds.png` | [ ] `wheat_seeds.json` | [ ] `wheat_harvest.png` | [ ] `wheat_harvest.json` |
-| Centeio | [ ] `rye_seeds.png` | [ ] `rye_seeds.json` | [ ] `rye_harvest.png` | [ ] `rye_harvest.json` |
-| Cenoura | [ ] `carrot_seeds.png` | [ ] `carrot_seeds.json` | [ ] `carrot_harvest.png` | [ ] `carrot_harvest.json` |
-| Chirívia | [ ] `parsnip_seeds.png` | [ ] `parsnip_seeds.json` | [ ] `parsnip_harvest.png` | [ ] `parsnip_harvest.json` |
-| Rabanete | [ ] `radish_seeds.png` | [ ] `radish_seeds.json` | [ ] `radish_harvest.png` | [ ] `radish_harvest.json` |
-| Beterraba | [ ] `beetroot_seeds.png` | [ ] `beetroot_seeds.json` | [ ] `beetroot_harvest.png` | [ ] `beetroot_harvest.json` |
-| Batata | [ ] `potato_seeds.png` | [ ] `potato_seeds.json` | [ ] `potato_harvest.png` | [ ] `potato_harvest.json` |
-| Morango | [ ] `strawberry_seeds.png` | [ ] `strawberry_seeds.json` | [ ] `strawberry_harvest.png` | [ ] `strawberry_harvest.json` |
-| Mirtilo | [ ] `blueberry_seeds.png` | [ ] `blueberry_seeds.json` | [ ] `blueberry_harvest.png` | [ ] `blueberry_harvest.json` |
-| Oxicoco | [ ] `cranberry_seeds.png` | [ ] `cranberry_seeds.json` | [ ] `cranberry_harvest.png` | [ ] `cranberry_harvest.json` |
+| Trigo | [x] `wheat_seeds.png` (arte nº 19) (conferir) | [ ] `wheat_seeds.json` | [x] `wheat_harvest.png` (arte nº 20) | [ ] `wheat_harvest.json` |
+| Centeio | [x] `rye_seeds.png` (arte nº 14) (conferir) | [ ] `rye_seeds.json` | [x] `rye_harvest.png` (arte nº 4) | [ ] `rye_harvest.json` |
+| Cenoura | [x] `carrot_seeds.png` (arte nº 12) | [ ] `carrot_seeds.json` | [x] `carrot_harvest.png` (arte nº 3) | [ ] `carrot_harvest.json` |
+| Chirívia | [x] `parsnip_seeds.png` (arte nº 13) (conferir) | [ ] `parsnip_seeds.json` | [x] `parsnip_harvest.png` (arte nº 5) | [ ] `parsnip_harvest.json` |
+| Rabanete | [x] `radish_seeds.png` (arte nº 18) | [ ] `radish_seeds.json` | [x] `radish_harvest.png` (arte nº 9) | [ ] `radish_harvest.json` |
+| Beterraba | [x] `beetroot_seeds.png` (arte nº 11) (conferir) | [ ] `beetroot_seeds.json` | [x] `beetroot_harvest.png` (arte nº 2) | [ ] `beetroot_harvest.json` |
+| Batata | [x] `potato_seeds.png` (arte nº 10) (conferir) | [ ] `potato_seeds.json` | [x] `potato_harvest.png` (arte nº 1) | [ ] `potato_harvest.json` |
+| Morango | [x] `strawberry_seeds.png` (arte nº 17) | [ ] `strawberry_seeds.json` | [x] `strawberry_harvest.png` (arte nº 7) | [ ] `strawberry_harvest.json` |
+| Mirtilo | [x] `blueberry_seeds.png` (arte nº 15) | [ ] `blueberry_seeds.json` | [x] `blueberry_harvest.png` (arte nº 6) | [ ] `blueberry_harvest.json` |
+| Oxicoco | [x] `cranberry_seeds.png` (arte nº 16) (conferir) | [ ] `cranberry_seeds.json` | [x] `cranberry_harvest.png` (arte nº 8) | [ ] `cranberry_harvest.json` |
 
 ### 1.2 Sementes e colheitas das flores
 
