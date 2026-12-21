@@ -55,6 +55,10 @@ Cada linha: textura nova `textures/item/<id>.png` e o modelo `models/item/<id>.j
 - [ ] `textures/item/watering_can.png` (hoje usa `minecraft:item/water_bucket`).
 - [ ] Variante cheia e vazia (`watering_can_empty.png`, `watering_can_full.png`) e o modelo `models/item/watering_can.json` escolhendo por estado. **Decisão sua:** uma só textura ou duas?
 - [ ] Ícone da carga de água do regador (barra ou número) para a tela e o item.
+- [ ] **Tiers do regador (ccclient 0.22.0):** `watering_can` agora é o de **latão**; ferro, ouro e diamante usam provisoriamente a textura do regador atual (`minecraft:item/water_bucket`). Faltam 3 texturas e trocar a linha `layer0` de cada modelo:
+  - [ ] `textures/item/watering_can_iron.png` (`models/item/watering_can_iron.json`)
+  - [ ] `textures/item/watering_can_gold.png` (`models/item/watering_can_gold.json`)
+  - [ ] `textures/item/watering_can_diamond.png` (`models/item/watering_can_diamond.json`)
 
 ## 2. Plantas e flores (17): modelos, blockstates e texturas
 
