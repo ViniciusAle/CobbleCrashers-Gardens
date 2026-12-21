@@ -52,13 +52,11 @@ Cada linha: textura nova `textures/item/<id>.png` e o modelo `models/item/<id>.j
 
 ### 1.3 Regador
 
-- [ ] `textures/item/watering_can.png` (hoje usa `minecraft:item/water_bucket`).
-- [ ] Variante cheia e vazia (`watering_can_empty.png`, `watering_can_full.png`) e o modelo `models/item/watering_can.json` escolhendo por estado. **Decisão sua:** uma só textura ou duas?
-- [ ] Ícone da carga de água do regador (barra ou número) para a tela e o item.
-- [ ] **Tiers do regador (ccclient 0.22.0):** `watering_can` agora é o de **latão**; ferro, ouro e diamante usam provisoriamente a textura do regador atual (`minecraft:item/water_bucket`). Faltam 3 texturas e trocar a linha `layer0` de cada modelo:
-  - [ ] `textures/item/watering_can_iron.png` (`models/item/watering_can_iron.json`)
-  - [ ] `textures/item/watering_can_gold.png` (`models/item/watering_can_gold.json`)
-  - [ ] `textures/item/watering_can_diamond.png` (`models/item/watering_can_diamond.json`)
+- [x] **Entregue pelo amigo (ccclient 0.24.0):** modelo 3D animado (GeckoLib), animações de regar e encher, texturas 3D e ícones 16x16 dos quatro tiers (`watering_can`, `_iron`, `_gold`, `_diamond`; ícone 2D no inventário/hotbar, 3D na mão, chão e moldura).
+- [x] Texturas 3D: `watering_can.png`, `watering_can_iron.png`, `watering_can_gold.png`, `watering_can_diamond.png`. Ícones: `watering_can_icon.png`, `watering_can_iron_icon.png`, `watering_can_gold_icon.png`, `watering_can_diamond_icon.png`.
+- [x] A barra de carga de água do item continua a barra azul padrão sob o ícone.
+- **Dependência nova:** o ccclient agora exige o **GeckoLib 4.9.x** (NeoForge 1.21.1) no cliente e no servidor. Quem joga instala ccclient + GeckoLib.
+- [ ] Não testado em jogo: servidor dedicado, dois jogadores ao mesmo tempo e mão esquerda.
 
 ## 2. Plantas e flores (17): modelos, blockstates e texturas
 
