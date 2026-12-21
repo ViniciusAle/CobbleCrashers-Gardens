@@ -29,6 +29,8 @@ class ServicoIndice(
     private val entregar: (UUID, Marco) -> Unit,
     private val gravou: () -> Unit,
     private val executor: Executor,
+    /** Avisa a rede que o marco foi resgatado (o Index vale em todos os realms; a chave do Eco tambem). */
+    private val aoResgatar: (UUID, Int) -> Unit = { _, _ -> },
 ) {
     private val andamento = ConcurrentHashMap.newKeySet<Pair<UUID, Int>>()
 
@@ -61,7 +63,7 @@ class ServicoIndice(
 
     private fun concluir(jogador: UUID, marco: Marco, fim: (ResultadoResgate) -> Unit) {
         if (!estado.marcarResgatado(jogador, marco.percentual)) { fim(ResultadoResgate(false, "Você já resgatou o marco de ${marco.percentual}%.")); return }
-        gravou()
+        gravou(); aoResgatar(jogador, marco.percentual)
         entregar(jogador, marco)
         fim(ResultadoResgate(true, "Marco de ${marco.percentual}% resgatado!"))
     }
