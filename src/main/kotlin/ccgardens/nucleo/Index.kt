@@ -38,6 +38,9 @@ class IndicesJardim(descobertas: Map<UUID, Set<String>> = emptyMap(), resgatados
     }
 
     fun resetar(j: UUID) { desc.remove(j); resg.remove(j) }
+
+    /** O banco da rede e a verdade: troca o Index deste jogador pelo que ele tem la. */
+    fun carregar(j: UUID, descobertas: Set<String>, resgatados: Set<Int>) { desc[j] = descobertas.toMutableSet(); resg[j] = resgatados.toMutableSet() }
 }
 
 object Index {

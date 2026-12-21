@@ -45,6 +45,8 @@ class PerfisJardim(inicial: Map<UUID, Long> = emptyMap()) {
 
     fun xp(jogador: UUID): Long = xps[jogador] ?: 0L
     fun todos(): Map<UUID, Long> = xps.toMap()
+    /** O banco da rede e a verdade: troca o XP deste jogador pelo que ele tem la. */
+    fun definir(jogador: UUID, xp: Long) { xps[jogador] = xp }
 
     fun adicionarXp(jogador: UUID, xp: Long, niveis: Niveis): Resultado {
         val antes = niveis.situacao(xp(jogador)).nivel

@@ -73,6 +73,7 @@ class GatewayGardens(
     private val indices: IndexSalvo,
     private val indexCfg: () -> ccgardens.config.ConfigIndex,
     private val flores: () -> ccgardens.flores.ConfigFlores = { ccgardens.flores.ConfigFlores.VAZIA },
+    private val rede: ccgardens.rede.RedeJogador = ccgardens.rede.RedeJogador(ccgardens.rede.RepositorioRedeNulo),
 ) : GardensGateway {
     /** Esquece o polen de quem saiu do jogo. */
     fun saiu(jogador: UUID) { polenNaMao.remove(jogador) }
@@ -166,7 +167,7 @@ class GatewayGardens(
         }
         if (estrelas == 3) level.sendParticles(ParticleTypes.END_ROD, pos.x + 0.5, pos.y + 0.8, pos.z + 0.5, 14, 0.3, 0.4, 0.3, 0.02)
         val xp = (efeito(agora)?.let { Mulches.xp(cfg.xpColheita, it, mulches().tetoXp) } ?: cfg.xpColheita) * estrelas
-        val r = perfis.perfis.adicionarXp(player.uuid, xp, niveis()); perfis.setDirty()
+        val r = perfis.perfis.adicionarXp(player.uuid, xp, niveis()); perfis.setDirty() ; rede.somarXp(player.uuid, xp)
         registrarIndex(player, cfg.id, mutacoesDaColheita)
         val msg = if (r.nivelDepois > r.nivelAntes) "+$xp XP. Você subiu para o nível ${r.nivelDepois}! Limite: ${niveis().limite(r.nivelDepois)} plantas." else "+$xp XP"
         player.displayClientMessage(Component.literal(msg), true)
@@ -210,7 +211,7 @@ class GatewayGardens(
         level.sendParticles(ParticleTypes.HEART, topo.x, topo.y, topo.z, 5, 0.25, 0.2, 0.25, 0.0)
         level.playSound(null, pos, SoundEvents.BEEHIVE_ENTER, SoundSource.PLAYERS, 0.6f, 1.2f)
         val xp = flores().xpCruzamento
-        if (xp > 0) { perfis.perfis.adicionarXp(player.uuid, xp, niveis()); perfis.setDirty() }
+        if (xp > 0) { perfis.perfis.adicionarXp(player.uuid, xp, niveis()); perfis.setDirty(); rede.somarXp(player.uuid, xp) }
         player.displayClientMessage(Component.literal("§dPolinizada com pólen de ${nome(carregado)}!" + if (xp > 0) " §7(+$xp XP)" else ""), true)
         return InteractionResult.SUCCESS
     }
@@ -219,10 +220,10 @@ class GatewayGardens(
     private fun registrarIndex(player: ServerPlayer, crop: String, mutacoes: Set<String>) {
         val novas = indices.estado.registrar(player.uuid, crop, mutacoes)
         if (novas.isEmpty()) return
-        indices.setDirty()
+        indices.setDirty(); rede.descobrir(player.uuid, novas)
         val novasMut = novas.map { it.substringAfter('|') }.filter { it != ccgardens.nucleo.Index.NORMAL }
         val xp = novasMut.size * indexCfg().xpDescoberta
-        if (xp > 0) { perfis.perfis.adicionarXp(player.uuid, xp, niveis()); perfis.setDirty() }
+        if (xp > 0) { perfis.perfis.adicionarXp(player.uuid, xp, niveis()); perfis.setDirty(); rede.somarXp(player.uuid, xp) }
         val nomes = novas.map { n -> val c = n.substringAfter('|'); nome(crop) + if (c == ccgardens.nucleo.Index.NORMAL) "" else " (${mapaMut()[c]?.nome ?: c})" }
         player.sendSystemMessage(Component.literal("§6[Index] §eDescoberta nova: ${nomes.joinToString(", ")}" + if (xp > 0) " §7(+$xp XP)" else ""))
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.5f, 1.4f)
@@ -514,8 +515,8 @@ class GatewayGardens(
         )
     }
 
-    fun indexDescobrirTudo(j: UUID) { indices.estado.descobrirTudo(j, crops().keys, mut().mutacoes.map { it.id }); indices.setDirty() }
-    fun indexResetar(j: UUID) { indices.estado.resetar(j); indices.setDirty() }
+    fun indexDescobrirTudo(j: UUID) { indices.estado.descobrirTudo(j, crops().keys, mut().mutacoes.map { it.id }); indices.setDirty(); rede.descobrir(j, indices.estado.descobertas(j)) }
+    fun indexResetar(j: UUID) { indices.estado.resetar(j); indices.setDirty(); rede.resetarIndex(j) }
 
     fun forcarEvento(id: String, minutos: Int?) = forcados.forcar(id, minutos?.let { it * 60_000L }, relogio.agora())
 
@@ -557,7 +558,13 @@ class GatewayGardens(
         return "Plantas ativas: ${indice.indice.contar(jogador)} ($removidas removidas do índice, $descarregadas em chunks descarregados, não conferidas)."
     }
 
-    fun darXp(jogador: UUID, xp: Long) { perfis.perfis.adicionarXp(jogador, xp, niveis()); perfis.setDirty() }
+    fun darXp(jogador: UUID, xp: Long) { perfis.perfis.adicionarXp(jogador, xp, niveis()); perfis.setDirty(); rede.somarXp(jogador, xp) }
+
+    /** O progresso que o banco da rede tem deste jogador vale mais que o local (ele pode ter jogado em outro realm). Thread do servidor. */
+    fun aplicarRede(jogador: UUID, p: ccgardens.rede.PerfilRede) {
+        perfis.perfis.definir(jogador, p.xp); perfis.setDirty()
+        indices.estado.carregar(jogador, p.descobertas, p.resgatados); indices.setDirty()
+    }
 
     // --- apoio
     private fun cargaDe(lata: ItemStack): Int = lata.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getInt("agua")
