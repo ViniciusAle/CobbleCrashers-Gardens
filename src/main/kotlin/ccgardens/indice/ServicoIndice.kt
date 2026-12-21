@@ -29,10 +29,12 @@ class ServicoIndice(
     private val entregar: (UUID, Marco) -> Unit,
     private val gravou: () -> Unit,
     private val executor: Executor,
+    /** Id desta instancia: o progresso do Index e de cada instancia, entao a chave do marco tambem. */
+    private val realm: () -> String = { "" },
 ) {
     private val andamento = ConcurrentHashMap.newKeySet<Pair<UUID, Int>>()
 
-    fun chave(j: UUID, marco: Int) = "ccgardens:index:$j:$marco"
+    fun chave(j: UUID, marco: Int) = "ccgardens:index:${realm()}:$j:$marco"
 
     fun resgatar(jogador: UUID, percentualDoMarco: Int): CompletableFuture<ResultadoResgate> {
         val f = CompletableFuture<ResultadoResgate>()

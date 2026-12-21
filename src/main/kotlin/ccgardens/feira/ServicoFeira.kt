@@ -34,6 +34,8 @@ class ServicoFeira(
     private val gravou: () -> Unit,
     private val avisarAdmin: (String) -> Unit,
     private val executor: Executor,
+    /** Id desta instancia (`serverId` do CrashersCore): entra na chave porque a economia e unica na rede e o contador de pedidos e de cada instancia. */
+    private val realm: () -> String = { "" },
 ) {
     private var ofertasDoPeriodo: Triple<Long, ConfigFeira, List<OfertaFeira>>? = null
 
@@ -64,7 +66,7 @@ class ServicoFeira(
         if (qtd > cotaRestante(jogador, o)) return nao("Seu limite restante é ${cotaRestante(jogador, o)}.")
         if (!entrega.cabe(jogador, crop, qtd)) return nao("Inventário cheio.")
 
-        val chave = "ccgardens:feira:$periodo:$jogador:${estado.proximaSeq()}"
+        val chave = "ccgardens:feira:${realm()}:$periodo:$jogador:${estado.proximaSeq()}"
         val total = o.preco * qtd
         estado.reservar(jogador, crop, qtd)
         val pedido = PedidoFeira(chave, jogador, crop, qtd, total, periodo, EstadoPedido.RESERVADO)
@@ -78,6 +80,7 @@ class ServicoFeira(
         cobranca.whenComplete { r, erro ->
             executor.execute {
                 if (erro != null) indeterminado(pedido, erro, f)
+                else if (incerto(r)) indeterminado(pedido, IllegalStateException((r as Resultado.Erro).detalhe), f)
                 else if (pago(r)) finalizar(pedido, f)
                 else {
                     soltar(pedido)
@@ -128,6 +131,7 @@ class ServicoFeira(
                 val r = try { eco.retirar(p.jogador, moeda, p.total, Contexto("ccgardens", "feira recuperacao", p.chave, Autor.MOD)).get(10, TimeUnit.SECONDS) } catch (e: Exception) {
                     rel += "feira ${p.chave}: sem resposta do Eco, continua RESERVADO"; continue
                 }
+                if (incerto(r)) { rel += "feira ${p.chave}: Eco indisponivel, continua RESERVADO"; continue }
                 if (pago(r)) { finalizar(p, null); rel += "feira ${p.chave}: RESERVADO -> cobrado" }
                 else { if (p.periodo == estado.periodo) estado.devolver(p.jogador, p.crop, p.qtd); estado.pedidos.remove(p.chave); gravou(); rel += "feira ${p.chave}: RESERVADO -> solto" }
             } else if (p.estado == EstadoPedido.COBRADO) { finalizar(p, null); rel += "feira ${p.chave}: COBRADO -> entrega" }
@@ -140,6 +144,9 @@ class ServicoFeira(
     fun entregarPendentes(jogador: UUID) {
         for (p in estado.pedidos.values.toList()) if (p.jogador == jogador && p.estado == EstadoPedido.COBRADO && entrega.entregar(jogador, p.crop, p.qtd)) { estado.pedidos.remove(p.chave); gravou() }
     }
+
+    /** O Eco nao sabe dizer se cobrou: o pedido continua RESERVADO e se reconcilia com a MESMA chave. */
+    private fun incerto(r: Resultado) = r is Resultado.Erro && r.tipo == TipoErro.INDISPONIVEL
 
     private fun pago(r: Resultado) = r is Resultado.Ok || (r is Resultado.Erro && r.tipo == TipoErro.CHAVE_REPETIDA)
 }

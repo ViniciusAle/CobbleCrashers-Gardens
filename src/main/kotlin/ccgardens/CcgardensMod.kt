@@ -125,12 +125,12 @@ class CcgardensMod {
         }, { server.execute(it) })
         sv.recuperar().forEach { LOGGER.warn("recuperacao de venda: {}", it) }
         venda = sv
-        val si = ccgardens.indice.ServicoIndice(eco, geral.moedaVenda, { indexConfig.marcos }, indices.estado, { j -> tela?.percentualIndex(j) ?: 0 }, { j, marco -> entregarIndex(server, j, marco) }, { indices.setDirty(); armazem.save() }, { server.execute(it) })
+        val si = ccgardens.indice.ServicoIndice(eco, geral.moedaVenda, { indexConfig.marcos }, indices.estado, { j -> tela?.percentualIndex(j) ?: 0 }, { j, marco -> entregarIndex(server, j, marco) }, { indices.setDirty(); armazem.save() }, { server.execute(it) }, { com.cobblecrashers.core.api.CrashersCoreApi.serverId() })
         indiceServico = si
         val feiraSalva = armazem.computeIfAbsent(ccgardens.real.FeiraSalva.FABRICA, ccgardens.real.FeiraSalva.NOME)
         val fs = ccgardens.feira.ServicoFeira(eco, geral.moedaVenda, { feiraConfig }, { server.overworld().seed }, r::agora, feiraSalva.estado, ccgardens.real.EntregaSementes { servidor }, { feiraSalva.setDirty(); armazem.save() }, { m ->
             LOGGER.error(m); servidor?.playerList?.players?.filter { it.hasPermissions(2) }?.forEach { it.sendSystemMessage(Component.literal(m)) }
-        }, { server.execute(it) })
+        }, { server.execute(it) }, { com.cobblecrashers.core.api.CrashersCoreApi.serverId() })
         fs.recuperar().forEach { LOGGER.warn("recuperacao da feira: {}", it) }
         feiraServico = fs
         val t = TelaJardim({ crops }, { mutConfig.mutacoes }, { geral }, g, colheita, sv, { p, moeda -> eco.saldo(p.uuid, moeda) }, { m -> eco.moeda(m)?.simbolo ?: m }, indices.estado, { indexConfig }, si, fs)

@@ -62,11 +62,14 @@ dependencies {
     // A economia e o unico guardiao de saldos (so servidor): compila contra o jar do mavenLocal (publishToMavenLocal na economia).
     // Em runServer o jar da economia vai em run-server/mods, como em producao.
     compileOnly "ccecon:cobblecrashers-economy:${ccecon_version}"
+    // API do banco da rede (CrashersCore): so o serverId, que identifica o realm nas chaves de idempotencia.
+    compileOnly "com.cobblecrashers.core:crasherscore:${crasherscore_version}"
     // O mod de menus: so as classes da API/protocolo (jar no mavenLocal; em runServer o jar vai em run-server/mods).
     compileOnly "ccclient:ccclient:${ccclient_version}"
     // O servidor de teste carrega os jars; os testes unitarios de nucleo/ e config/ nao tocam no Minecraft.
     testImplementation "ccclient:ccclient:${ccclient_version}"
     testImplementation "ccecon:cobblecrashers-economy:${ccecon_version}"
+    testImplementation "com.cobblecrashers.core:crasherscore:${crasherscore_version}"
 
     testImplementation 'org.jetbrains.kotlin:kotlin-test-junit5'
     testImplementation 'com.google.code.gson:gson:2.11.0'
@@ -91,6 +94,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             mod_authors            : mod_authors,
             mod_description        : mod_description,
             ccecon_version_range   : ccecon_version_range,
+            crasherscore_version_range: crasherscore_version_range,
             ccclient_version_range   : ccclient_version_range
     ]
     inputs.properties replaceProperties

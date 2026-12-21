@@ -96,6 +96,7 @@ class ServicoVenda(
             executor.execute {
                 try {
                     if (erro != null) semResposta(tx, erro, f)
+                    else if (incerto(r)) semResposta(tx, IllegalStateException((r as Resultado.Erro).detalhe), f)
                     else if (pago(r)) {
                         tx = gravar(tx, EstadoVenda.PAGA)
                         f.complete(ResultadoVenda(true, MotivoVenda.OK, "Venda feita por $total.", total))
@@ -122,6 +123,9 @@ class ServicoVenda(
         f.complete(ResultadoVenda(false, MotivoVenda.PAGAMENTO_RECUSADO, "Não deu para confirmar o pagamento agora. Um admin foi avisado; nada se perde."))
     }
 
+    /** O Eco nao sabe dizer se aplicou (banco fora ou conexao caida no COMMIT): nunca devolver itens; repetir com a MESMA chave. */
+    private fun incerto(r: Resultado) = r is Resultado.Erro && r.tipo == TipoErro.INDISPONIVEL
+
     /** Ok, ou chave repetida (o deposito ja tinha entrado antes). */
     private fun pago(r: Resultado) = r is Resultado.Ok || (r is Resultado.Erro && r.tipo == TipoErro.CHAVE_REPETIDA)
 
@@ -135,7 +139,8 @@ class ServicoVenda(
             when (tx.estado) {
                 EstadoVenda.RESERVADA -> { tx = gravar(tx, EstadoVenda.RECUSADA, "recuperada: nada foi removido"); rel += "venda ${tx.id}: RESERVADA -> RECUSADA" }
                 EstadoVenda.REMOVIDOS -> {
-                    val r = try { eco.depositar(j, tx.moeda, tx.total, Contexto("ccgardens", "recuperacao", tx.chave(), Autor.MOD)).get(10, TimeUnit.SECONDS) } catch (e: Exception) { Resultado.Erro(TipoErro.VALOR_INVALIDO, e.message ?: "erro") }
+                    val r = try { eco.depositar(j, tx.moeda, tx.total, Contexto("ccgardens", "recuperacao", tx.chave(), Autor.MOD)).get(10, TimeUnit.SECONDS) } catch (e: Exception) { Resultado.Erro(TipoErro.INDISPONIVEL, e.message ?: "erro") }
+                    if (incerto(r)) { rel += "venda ${tx.id}: Eco indisponivel, continua REMOVIDOS"; continue }
                     if (pago(r)) { tx = gravar(tx, EstadoVenda.PAGA, "recuperada"); aviso("Sua venda foi concluída após uma queda: ${tx.total} ${tx.moeda}."); rel += "venda ${tx.id}: REMOVIDOS -> PAGA" }
                     else { tx = gravar(tx, EstadoVenda.PENDENTE_REVISAO, "pagamento recusado na recuperacao"); avisarAdmin("ccgardens: venda ${tx.id} PENDENTE_REVISAO (itens removidos e nao pagos de ${tx.nome})"); rel += "venda ${tx.id}: PENDENTE_REVISAO" }
                 }
