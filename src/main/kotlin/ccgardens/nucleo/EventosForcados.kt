@@ -5,6 +5,8 @@ class EventosForcados {
     private val ate = HashMap<String, Long?>()   // null = ate parar
 
     fun forcar(id: String, duracaoMs: Long?, agora: Long) { ate[id] = duracaoMs?.let { agora + it } }
+    /** Evento ligado por admin: troca o que estiver ativo (um evento por vez; a vontade do admin ganha). */
+    fun substituir(id: String, duracaoMs: Long?, agora: Long) { ate.clear(); forcar(id, duracaoMs, agora) }
     fun parar(id: String) { ate.remove(id) }
     fun pararTodos() = ate.clear()
 
