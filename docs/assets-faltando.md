@@ -23,7 +23,7 @@ Cada linha: textura nova `textures/item/<id>.png` e o modelo `models/item/<id>.j
 
 ### 1.1 Sementes e colheitas dos crops
 
-20 texturas 16x16 já feitas pelo dono (numeradas 1 a 20 na conversa). A numeração abaixo é a **minha leitura** das imagens: colheitas 1 a 9 e 20, sacos de semente 10 a 19. Os `(conferir)` são palpites sobre qual saco é de qual planta. Falta copiar os PNGs para `textures/item/` com os nomes certos e trocar os modelos.
+20 texturas 16x16 já feitas pelo dono (numeradas 1 a 20 na conversa). A numeração abaixo é a **minha leitura** das imagens: colheitas 1 a 9 e 20, sacos de semente 10 a 19. Os `(conferir)` são palpites sobre qual saco é de qual planta. **Instaladas** no CC Client (branch `texturas-itens-crops`, textura em `textures/item/` e os 20 modelos apontando para `ccclient:item/<id>`); os `[ ] .json` abaixo desses ficam como feitos quando a branch for mesclada.
 
 | Planta | Semente (textura) | Semente (modelo) | Colheita (textura) | Colheita (modelo) |
 |---|---|---|---|---|
