@@ -43,12 +43,14 @@ class BancoRedeCore : BancoRede {
 
 /** Tabelas `gardens_` no banco da rede. */
 object GardensSchema {
-    val TABELAS = listOf("gardens_perfis", "gardens_index_descobertas", "gardens_index_marcos")
+    val TABELAS = listOf("gardens_perfis", "gardens_index_descobertas", "gardens_index_marcos", "gardens_feira", "gardens_feira_compras")
     private const val OPCOES = " ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
     private val COMANDOS = listOf(
         "CREATE TABLE IF NOT EXISTS gardens_perfis (uuid CHAR(36) NOT NULL, xp BIGINT NOT NULL DEFAULT 0, PRIMARY KEY (uuid))$OPCOES",
         "CREATE TABLE IF NOT EXISTS gardens_index_descobertas (uuid CHAR(36) NOT NULL, chave VARCHAR(96) NOT NULL, PRIMARY KEY (uuid, chave))$OPCOES",
         "CREATE TABLE IF NOT EXISTS gardens_index_marcos (uuid CHAR(36) NOT NULL, marco INT NOT NULL, PRIMARY KEY (uuid, marco))$OPCOES",
+        "CREATE TABLE IF NOT EXISTS gardens_feira (periodo BIGINT NOT NULL, crop VARCHAR(32) NOT NULL, vendido INT NOT NULL DEFAULT 0, PRIMARY KEY (periodo, crop))$OPCOES",
+        "CREATE TABLE IF NOT EXISTS gardens_feira_compras (periodo BIGINT NOT NULL, uuid CHAR(36) NOT NULL, crop VARCHAR(32) NOT NULL, n INT NOT NULL DEFAULT 0, PRIMARY KEY (periodo, uuid, crop))$OPCOES",
     )
 
     fun criar(c: Connection) { c.createStatement().use { st -> COMANDOS.forEach { st.execute(it) } } }
@@ -135,6 +137,9 @@ class RedeJogador(private val repo: RepositorioRede, private val aoFalhar: (Thro
 
     /** Tenta de novo o que falhou antes (chamar de tempos em tempos). */
     fun reenviar() { repeat(pendentes.size) { pendentes.poll()?.let(::enviar) } }
+
+    /** Roda [op] em segundo plano; se falhar, fica na fila para [reenviar]. */
+    fun executar(op: () -> CompletableFuture<Unit>) = enviar(op)
 
     private fun enviar(op: () -> CompletableFuture<Unit>) {
         val f = try { op() } catch (t: Throwable) { CompletableFuture.failedFuture(t) }

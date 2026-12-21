@@ -36,6 +36,8 @@ class ServicoFeira(
     private val executor: Executor,
     /** Id desta instancia (`serverId` do CrashersCore): entra na chave porque a economia e unica na rede e o contador de pedidos e de cada instancia. */
     private val realm: () -> String = { "" },
+    /** Estoque e cota da rede: a reserva atomica no banco impede dois realms de venderem o mesmo ultimo item. */
+    private val rede: ccgardens.rede.RedeFeira = ccgardens.rede.RedeFeira.LOCAL,
 ) {
     private var ofertasDoPeriodo: Triple<Long, ConfigFeira, List<OfertaFeira>>? = null
 
@@ -73,10 +75,12 @@ class ServicoFeira(
         estado.pedidos[chave] = pedido
         gravou()
 
-        fun soltar(p: PedidoFeira) { if (p.periodo == estado.periodo) estado.devolver(p.jogador, p.crop, p.qtd); estado.pedidos.remove(p.chave); gravou() }
+        fun soltarLocal(p: PedidoFeira) { if (p.periodo == estado.periodo) estado.devolver(p.jogador, p.crop, p.qtd); estado.pedidos.remove(p.chave); gravou() }
+        fun soltar(p: PedidoFeira) { soltarLocal(p); rede.devolver(p.periodo, p.jogador, p.crop, p.qtd) }
+        fun cobrar() {
 
         val cobranca = try { eco.retirar(jogador, moeda, total, Contexto("ccgardens", "feira $qtd x $crop", chave, Autor.MOD)) }
-        catch (e: Throwable) { indeterminado(pedido, e, f); return f }
+        catch (e: Throwable) { indeterminado(pedido, e, f); return }
         cobranca.whenComplete { r, erro ->
             executor.execute {
                 if (erro != null) indeterminado(pedido, erro, f)
@@ -89,7 +93,39 @@ class ServicoFeira(
                 }
             }
         }
+        }
+        val reserva = rede.reservar(periodo, jogador, crop, qtd, o.estoque, o.cota)
+        aoTerminar(reserva) { ok, erroRede ->
+            if (erroRede == null && ok == true) cobrar()
+            else {
+                soltarLocal(pedido)
+                if (erroRede == null) atualizar()
+                f.complete(ResultadoCompra(false, if (erroRede != null) "A Feira está indisponível agora. Tente de novo." else "Esgotado: outro servidor vendeu antes de você."))
+            }
+        }
         return f
+    }
+
+    /** Se o futuro ja terminou (sem banco da rede), segue na hora; senao volta para a thread do servidor. */
+    private fun <T> aoTerminar(f: CompletableFuture<T>, acao: (T?, Throwable?) -> Unit) {
+        if (f.isDone) {
+            val e = if (f.isCompletedExceptionally) runCatching { f.get() }.exceptionOrNull() else null
+            acao(if (e == null) f.getNow(null) else null, e); return
+        }
+        f.whenComplete { v, e -> executor.execute { acao(v, e) } }
+    }
+
+    /** Traz do banco da rede o que os outros realms ja venderam neste periodo (chamar de tempos em tempos, na thread do servidor). */
+    fun atualizar() {
+        val p = vitrine().first
+        rede.ler(p).whenComplete { d, e ->
+            if (e == null && d != null) executor.execute {
+                if (estado.periodo == p) {
+                    estado.vendidos.clear(); estado.vendidos.putAll(d.vendidos)
+                    estado.compras.clear(); d.compras.forEach { (j, m) -> estado.compras[j] = HashMap(m) }
+                }
+            }
+        }
     }
 
     /** O Eco falhou sem dizer se cobrou: o pedido fica RESERVADO (estoque e cota presos) e a recuperacao reconcilia com a MESMA chave. Nunca solta. */
@@ -112,7 +148,7 @@ class ServicoFeira(
             executor.execute {
                 if (erro == null && pago(r)) {
                     if (p.periodo == estado.periodo) estado.devolver(p.jogador, p.crop, p.qtd)
-                    estado.pedidos.remove(p.chave); gravou()
+                    estado.pedidos.remove(p.chave); gravou(); rede.devolver(p.periodo, p.jogador, p.crop, p.qtd)
                     f.complete(ResultadoCompra(false, "Não deu para entregar (inventário cheio?). O valor foi devolvido."))
                 } else {
                     estado.pedidos[p.chave] = p.copy(estado = EstadoPedido.REVISAO); gravou()
@@ -133,7 +169,7 @@ class ServicoFeira(
                 }
                 if (incerto(r)) { rel += "feira ${p.chave}: Eco indisponivel, continua RESERVADO"; continue }
                 if (pago(r)) { finalizar(p, null); rel += "feira ${p.chave}: RESERVADO -> cobrado" }
-                else { if (p.periodo == estado.periodo) estado.devolver(p.jogador, p.crop, p.qtd); estado.pedidos.remove(p.chave); gravou(); rel += "feira ${p.chave}: RESERVADO -> solto" }
+                else { if (p.periodo == estado.periodo) estado.devolver(p.jogador, p.crop, p.qtd); estado.pedidos.remove(p.chave); gravou(); rede.devolver(p.periodo, p.jogador, p.crop, p.qtd); rel += "feira ${p.chave}: RESERVADO -> solto" }
             } else if (p.estado == EstadoPedido.COBRADO) { finalizar(p, null); rel += "feira ${p.chave}: COBRADO -> entrega" }
             else rel += "feira ${p.chave}: em REVISAO (admin)"
         }

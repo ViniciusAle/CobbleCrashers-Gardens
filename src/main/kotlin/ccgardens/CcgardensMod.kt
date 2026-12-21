@@ -67,7 +67,7 @@ class CcgardensMod {
         NeoForge.EVENT_BUS.addListener<ServerStartingEvent> { iniciar(it.server) }
         NeoForge.EVENT_BUS.addListener<ServerStoppingEvent> { batida() }
         NeoForge.EVENT_BUS.addListener<ServerStoppedEvent> { relogio = null; relogioSalvo = null; gateway = null; tela = null; venda = null; feiraServico = null; servidor = null; indiceServico = null; GardensGateway.current = object : GardensGateway {}; GardenScreenGateway.current = object : GardenScreenGateway {} }
-        NeoForge.EVENT_BUS.addListener<ServerTickEvent.Post> { if (it.server.tickCount % 1200 == 0) batida(); if (it.server.tickCount % 20 == 0) gateway?.varrer(it.server); if (it.server.tickCount % 100 == 0) redeJogador?.reenviar() }
+        NeoForge.EVENT_BUS.addListener<ServerTickEvent.Post> { if (it.server.tickCount % 1200 == 0) batida(); if (it.server.tickCount % 20 == 0) gateway?.varrer(it.server); if (it.server.tickCount % 100 == 0) { redeJogador?.reenviar(); feiraServico?.atualizar() } }
         NeoForge.EVENT_BUS.addListener<RegisterCommandsEvent> { ComandoJardinagem({ gateway }, { p -> tela?.abrir(p) != null }, { configViva.validar() }, { configViva.recarregar() }).registrar(it.dispatcher) }
         NeoForge.EVENT_BUS.addListener<BlockEvent.BreakEvent> { quebrar(it) }
         NeoForge.EVENT_BUS.addListener<PlayerEvent.PlayerLoggedOutEvent> { gateway?.saiu(it.entity.uuid) }
@@ -119,6 +119,8 @@ class CcgardensMod {
         if (com.cobblecrashers.core.api.CrashersCoreApi.bancoDisponivel()) try {
             rede.semear(perfis.perfis.todos(), indices.estado.jogadores().associateWith { indices.estado.descobertas(it) }, indices.estado.jogadores().associateWith { indices.estado.resgatados(it) }).get(15, TimeUnit.SECONDS)
         } catch (e: Exception) { LOGGER.error("nao deu para subir o progresso local ao banco da rede", e) }
+        val redeOk = com.cobblecrashers.core.api.CrashersCoreApi.bancoDisponivel()
+        val redeFeira = if (redeOk) ccgardens.rede.RedeFeira(ccgardens.rede.RepositorioFeiraMySql(ccgardens.rede.BancoRedeCore()), rede) else ccgardens.rede.RedeFeira.LOCAL
         val g = GatewayGardens({ crops }, { geral }, { niveis }, perfis, r, indice, { mutConfig }, historico, { mulchConfig }, indices, { indexConfig }, { floresConfig }, rede = rede)
         gateway = g
         GardensGateway.current = g
@@ -135,9 +137,9 @@ class CcgardensMod {
         val si = ccgardens.indice.ServicoIndice(eco, geral.moedaVenda, { indexConfig.marcos }, indices.estado, { j -> tela?.percentualIndex(j) ?: 0 }, { j, marco -> entregarIndex(server, j, marco) }, { indices.setDirty(); armazem.save() }, { server.execute(it) }, { j, marco -> rede.resgatar(j, marco) })
         indiceServico = si
         val feiraSalva = armazem.computeIfAbsent(ccgardens.real.FeiraSalva.FABRICA, ccgardens.real.FeiraSalva.NOME)
-        val fs = ccgardens.feira.ServicoFeira(eco, geral.moedaVenda, { feiraConfig }, { server.overworld().seed }, r::agora, feiraSalva.estado, ccgardens.real.EntregaSementes { servidor }, { feiraSalva.setDirty(); armazem.save() }, { m ->
+        val fs = ccgardens.feira.ServicoFeira(eco, geral.moedaVenda, { feiraConfig }, { if (redeOk) 0L else server.overworld().seed }, if (redeOk) System::currentTimeMillis else r::agora, feiraSalva.estado, ccgardens.real.EntregaSementes { servidor }, { feiraSalva.setDirty(); armazem.save() }, { m ->
             LOGGER.error(m); servidor?.playerList?.players?.filter { it.hasPermissions(2) }?.forEach { it.sendSystemMessage(Component.literal(m)) }
-        }, { server.execute(it) }, { com.cobblecrashers.core.api.CrashersCoreApi.serverId() })
+        }, { server.execute(it) }, { com.cobblecrashers.core.api.CrashersCoreApi.serverId() }, redeFeira)
         fs.recuperar().forEach { LOGGER.warn("recuperacao da feira: {}", it) }
         feiraServico = fs
         val t = TelaJardim({ crops }, { mutConfig.mutacoes }, { geral }, g, colheita, sv, { p, moeda -> eco.saldo(p.uuid, moeda) }, { m -> eco.moeda(m)?.simbolo ?: m }, indices.estado, { indexConfig }, si, fs)

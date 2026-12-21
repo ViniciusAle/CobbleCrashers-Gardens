@@ -57,4 +57,21 @@ class FeiraMultiRealmTest {
         servico(eco, est, inv, "survival-1").recuperar()
         assertEquals(90L, eco.saldo(ana, "coins")); assertEquals(1, inv.total); assertTrue(est.pedidos.isEmpty())
     }
+
+    @Test fun doisRealmsDividemOMesmoEstoqueDaRede() {
+        dar(100)
+        val repo = ccgardens.rede.RepositorioFeiraMySql(ccgardens.rede.BancoH2("feira-realms"))
+        val rede = ccgardens.rede.RedeFeira(repo, ccgardens.rede.RedeJogador(ccgardens.rede.RepositorioRedeNulo))
+        fun realm(nome: String) = ServicoFeira(eco, "coins", { cfg }, { 1L }, { 5 * 60_000L }, EstadoFeira(), Inv(), {}, { avisos += it }, Executor { it.run() }, { nome }, rede)
+        val a = realm("survival-1"); val b = realm("survival-2")
+        assertTrue(a.comprar(ana, "wheat", 2).get().ok)
+        val beto = UUID(0, 2); dar2(beto, 100)
+        val r = b.comprar(beto, "wheat", 2).get()   // o espelho local de B ainda diz 3, mas a rede so tem 1
+        assertFalse(r.ok); assertTrue(r.mensagem.startsWith("Esgotado"), r.mensagem)
+        assertEquals(100L, eco.saldo(beto, "coins"), "nada foi cobrado")
+        assertTrue(b.comprar(beto, "wheat", 1).get().ok)
+        assertEquals(3, repo.ler(0).get()!!.vendidos["wheat"], "a rede vendeu os 3")
+    }
+
+    private fun dar2(j: UUID, v: Long) { eco.depositar(j, "coins", v, Contexto("teste", "setup", "setup2:$j", Autor.MOD)).get() }
 }

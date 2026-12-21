@@ -89,3 +89,31 @@ class RedeJogadorTest {
         assertNull(rede.carregar(ana).get()); rede.somarXp(ana, 9); assertTrue(rede.pendencias() == 0)
     }
 }
+
+class RepositorioFeiraMySqlTest {
+    private val ana = UUID(0, 1); private val beto = UUID(0, 2)
+    private val repo = RepositorioFeiraMySql(BancoH2("feira"))
+
+    @Test fun estoqueECotaSaoDaRede() {
+        assertTrue(repo.reservar(7, ana, "wheat", 2, estoque = 3, cota = 2).get())
+        assertEquals(false, repo.reservar(7, ana, "wheat", 1, 3, 2).get(), "cota de 2 esgotada")
+        assertTrue(repo.reservar(7, beto, "wheat", 1, 3, 2).get())
+        assertEquals(false, repo.reservar(7, beto, "wheat", 1, 3, 2).get(), "estoque de 3 esgotado")
+        val lido = repo.ler(7).get()!!
+        assertEquals(3, lido.vendidos["wheat"]); assertEquals(2, lido.compras[ana]!!["wheat"])
+    }
+
+    @Test fun recusaNaoMudaNada() {
+        assertEquals(false, repo.reservar(8, ana, "corn", 5, estoque = 3, cota = 9).get())
+        assertEquals(0, repo.ler(8).get()!!.vendidos["corn"] ?: 0)
+        assertEquals(false, repo.reservar(8, ana, "corn", 3, estoque = 9, cota = 2).get(), "estoque cabe mas a cota nao")
+        assertEquals(0, repo.ler(8).get()!!.vendidos["corn"] ?: 0, "o estoque nao ficou preso")
+    }
+
+    @Test fun devolverLiberaENuncaFicaNegativo() {
+        repo.reservar(9, ana, "rye", 2, 3, 3).get()
+        repo.devolver(9, ana, "rye", 2).get(); repo.devolver(9, ana, "rye", 2).get()
+        val l = repo.ler(9).get()!!
+        assertEquals(0, l.vendidos["rye"]); assertEquals(0, l.compras[ana]!!["rye"])
+    }
+}
