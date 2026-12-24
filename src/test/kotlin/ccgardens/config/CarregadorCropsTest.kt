@@ -12,7 +12,7 @@ class CarregadorCropsTest {
         val raiz = Files.createTempDirectory("jardinagem")
         val r = CarregadorCrops.carregar(raiz)
         assertEquals(emptyList(), r.erros)
-        assertEquals(setOf("wheat", "rye", "carrot", "parsnip", "radish", "beetroot", "potato", "strawberry", "blueberry", "cranberry", "red_flower", "yellow_flower", "blue_flower", "orange_flower", "green_flower", "purple_flower", "rainbow_flower"), r.crops.keys)
+        assertEquals(setOf("wheat", "rye", "carrot", "parsnip", "radish", "beetroot", "potato", "strawberry", "blueberry", "cranberry", "red_flower", "yellow_flower", "blue_flower", "orange_flower", "green_flower", "purple_flower", "rainbow_flower") + ccgardens.flores.Especies.TODAS.flatMap { e -> e.novas.map { it.first } }, r.crops.keys)
         assertTrue(raiz.resolve("crops/wheat.json").readText().contains("growth_time_seconds"))
     }
 
@@ -22,7 +22,7 @@ class CarregadorCropsTest {
         raiz.resolve("crops/wheat.json").writeText("""{"growth_time_seconds": 30, "precisa_espaco_acima": false}""")
         val r = CarregadorCrops.carregar(raiz)
         assertEquals(30_000L, r.crops.getValue("wheat").crescimentoMs)
-        assertEquals(17, r.crops.size, "os outros crops de partida foram criados")
+        assertEquals(66, r.crops.size, "os outros crops de partida foram criados")
     }
 
     @Test fun arquivoInvalidoVaiParaOsErrosENaoEntra() {
@@ -31,7 +31,7 @@ class CarregadorCropsTest {
         raiz.resolve("crops/wheat.json").writeText("""{"growth_time_seconds": -1}""")
         val r = CarregadorCrops.carregar(raiz)
         assertTrue("wheat" !in r.crops.keys)
-        assertEquals(16, r.crops.size)
+        assertEquals(65, r.crops.size)
         assertTrue(r.erros.size >= 2, r.erros.toString())
         assertTrue(r.erros.all { it.contains("wheat.json") })
     }
