@@ -1,5 +1,6 @@
 package ccgardens.config
 
+import ccgardens.flores.Especies
 import ccgardens.nucleo.RegrasCrescimento
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
@@ -25,7 +26,7 @@ data class ResultadoCrop(val crop: Crop?, val erros: List<String>)
 data class PadraoCrop(val id: String, val nome: String, val crescimentoS: Int, val precoBase: Long, val xp: Int, val alto: Boolean)
 
 object Exemplos {
-    val PADROES = listOf(
+    private val SEM_CORES = listOf(
         PadraoCrop("wheat", "Trigo", 600, 20, 10, true),
         PadraoCrop("rye", "Centeio", 900, 30, 12, true),
         PadraoCrop("carrot", "Cenoura", 1200, 45, 15, false),
@@ -37,14 +38,20 @@ object Exemplos {
         PadraoCrop("blueberry", "Mirtilo", 5400, 340, 60, false),
         PadraoCrop("cranberry", "Oxicoco", 7200, 500, 80, false),
         // flores: base (vermelha, amarela, azul), geracao 1 (misturas) e a cor final
-        PadraoCrop("red_flower", "Flor vermelha", 600, 40, 12, false),
-        PadraoCrop("yellow_flower", "Flor amarela", 600, 40, 12, false),
-        PadraoCrop("blue_flower", "Flor azul", 600, 40, 12, false),
-        PadraoCrop("orange_flower", "Flor laranja", 900, 110, 25, false),
-        PadraoCrop("green_flower", "Flor verde", 900, 110, 25, false),
-        PadraoCrop("purple_flower", "Flor roxa", 900, 110, 25, false),
-        PadraoCrop("rainbow_flower", "Flor arco-íris", 1800, 400, 60, false),
+        PadraoCrop("red_flower", "Ibisco vermelho", 600, 40, 12, false),
+        PadraoCrop("yellow_flower", "Narciso amarelo", 600, 40, 12, false),
+        PadraoCrop("blue_flower", "Hortênsia azul", 600, 40, 12, false),
+        PadraoCrop("orange_flower", "Pensamento laranja", 900, 110, 25, false),
+        PadraoCrop("green_flower", "Antúrio verde", 900, 110, 25, false),
+        PadraoCrop("purple_flower", "Íris roxa", 900, 110, 25, false),
+        PadraoCrop("rainbow_flower", "Dália arco-íris", 1800, 400, 60, false),
     )
+
+    /** Os de partida: os 10 cultivos, as 7 flores originais e as 49 cores, cada uma com os valores da original da especie. */
+    val PADROES: List<PadraoCrop> = SEM_CORES + Especies.TODAS.flatMap { e ->
+        val base = SEM_CORES.first { it.id == e.original }
+        e.novas.map { (id, nome) -> base.copy(id = id, nome = nome) }
+    }
 
     fun nomeDe(crop: String): String = PADROES.firstOrNull { it.id == crop }?.nome ?: crop
 

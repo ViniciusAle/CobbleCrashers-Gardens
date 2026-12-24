@@ -9,13 +9,13 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class LeitorFloresTest {
-    private val sete = setOf("red_flower", "yellow_flower", "blue_flower", "orange_flower", "green_flower", "purple_flower", "rainbow_flower", "wheat")
+    private val sete = setOf("red_flower", "yellow_flower", "blue_flower", "orange_flower", "green_flower", "purple_flower", "rainbow_flower", "wheat") + Especies.TODAS.flatMap { e -> e.novas.map { it.first } }
 
     @Test fun oExemploEValidoECompletoAteACorFinal() {
         val r = LeitorFlores.ler(Exemplos.FLORES_JSON, "cruzamentos.json", sete)
         assertEquals(emptyList(), r.erros)
         val c = r.config!!
-        assertEquals(7, c.flores.size)
+        assertEquals(56, c.flores.size)
         assertEquals("orange_flower", c.cruzar("red_flower", "yellow_flower")?.resultado)
         assertEquals("green_flower", c.cruzar("yellow_flower", "blue_flower")?.resultado)
         assertEquals("purple_flower", c.cruzar("red_flower", "blue_flower")?.resultado)

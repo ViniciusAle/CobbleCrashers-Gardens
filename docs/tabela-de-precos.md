@@ -38,12 +38,16 @@ Coins por hora de espera de UMA planta = `preco_base x estrelas / horas de cresc
 | Morango (`strawberry`) | 60 min | 220 | 550 |
 | Mirtilo (`blueberry`) | 90 min | 227 | 567 |
 | Oxicoco (`cranberry`) | 120 min | 250 | 625 |
-| Flor vermelha (`red_flower`) | 10 min | 240 | 600 |
-| Flor amarela (`yellow_flower`) | 10 min | 240 | 600 |
-| Flor azul (`blue_flower`) | 10 min | 240 | 600 |
-| Flor laranja (`orange_flower`) | 15 min | 440 | 1100 |
-| Flor verde (`green_flower`) | 15 min | 440 | 1100 |
-| Flor roxa (`purple_flower`) | 15 min | 440 | 1100 |
-| Flor arco-íris (`rainbow_flower`) | 30 min | 800 | 2000 |
+| Ibisco vermelho (`red_flower`) | 10 min | 240 | 600 |
+| Narciso amarelo (`yellow_flower`) | 10 min | 240 | 600 |
+| Hortênsia azul (`blue_flower`) | 10 min | 240 | 600 |
+| Pensamento laranja (`orange_flower`) | 15 min | 440 | 1100 |
+| Antúrio verde (`green_flower`) | 15 min | 440 | 1100 |
+| Íris roxa (`purple_flower`) | 15 min | 440 | 1100 |
+| Dália arco-íris (`rainbow_flower`) | 30 min | 800 | 2000 |
 
 O trigo rende 120 coins por hora de espera e o oxicoco 250, mas o trigo exige voltar a cada 10 minutos. Para o servidor premiar quem planta longo (e joga menos), mantenha o rendimento por hora crescendo com o tempo de crescimento. Ajuste em `crops/<planta>.json`.
+
+## Cores das flores
+
+Cada uma das 49 cores novas tem o mesmo tempo, preço, XP e pólen da flor original da espécie. Como se obtém cada uma: `docs/superpowers/specs/2026-12-24-cores-das-flores-design.md`.
