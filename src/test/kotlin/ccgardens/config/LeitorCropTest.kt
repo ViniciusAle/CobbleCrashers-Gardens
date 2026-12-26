@@ -90,4 +90,13 @@ class LeitorCropTest {
         assertEquals(10L, assertNotNull(LeitorCrop.ler("wheat", """{"growth_time_seconds": 60, "precisa_espaco_acima": false}""", arquivo).crop).precoBase)
         assertNull(LeitorCrop.ler("wheat", """{"growth_time_seconds": 60, "precisa_espaco_acima": false, "preco_base": -2}""", arquivo).crop)
     }
+
+    @Test fun precosDasFloresEVegetais() {
+        val p = Exemplos.PADROES.associate { it.id to it.precoBase }
+        assertEquals(4L, p["red_flower"]); assertEquals(4L, p["hibiscus_pink"])
+        assertEquals(8L, p["purple_flower"]); assertEquals(8L, p["anthurium_red"])
+        assertEquals(20L, p["rainbow_flower"]); assertEquals(20L, p["dahlia_night"])
+        assertEquals(listOf(10L, 15L, 22L, 30L, 40L, 55L, 75L, 110L, 170L, 250L),
+            listOf("wheat", "rye", "carrot", "parsnip", "radish", "beetroot", "potato", "strawberry", "blueberry", "cranberry").map { p[it] })
+    }
 }

@@ -25,4 +25,12 @@ class LeitorFeiraTest {
         assertTrue(LeitorFeira.ler("""{"pool": {}}""", "f.json", dez).erros.any { it.contains("pelo menos uma") })
         assertNull(LeitorFeira.ler("nao e json", "f.json", dez).config)
     }
+
+    @Test fun sementesPadraoCustamMetade() {
+        val precos = com.google.gson.JsonParser.parseString(Exemplos.FEIRA_JSON).asJsonObject.getAsJsonObject("pool")
+            .entrySet().associate { it.key to it.value.asJsonObject.get("price").asInt }
+        assertEquals(mapOf("wheat" to 5, "rye" to 8, "carrot" to 12, "parsnip" to 18, "radish" to 22, "beetroot" to 30,
+            "potato" to 40, "strawberry" to 60, "blueberry" to 95, "cranberry" to 140,
+            "red_flower" to 10, "yellow_flower" to 10, "blue_flower" to 10), precos)
+    }
 }

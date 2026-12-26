@@ -1,23 +1,23 @@
-# Graph Report - CC Gardens  (2026-12-26)
+# Graph Report - CC Gardens-balanceamento  (2026-12-26)
 
 ## Corpus Check
-- 154 files · ~113,579 words
+- 154 files · ~113,683 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 7 file(s) not represented in the graph (top: (none) 2, .properties 2, .jar 1)
+- Unclassified: 8 file(s) not represented in the graph (top: (none) 3, .properties 2, .jar 1)
 
 ## Summary
-- 1361 nodes · 3472 edges · 59 communities (37 shown, 22 thin omitted)
+- 1363 nodes · 3476 edges · 52 communities (37 shown, 15 thin omitted)
 - Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 192 edges (avg confidence: 0.83)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `5c848d1f`
+- Built from commit: `06e57bad`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - GatewayGardens
-- Planta
+- PolinizacaoTest
 - assertequals
 - ServicoFeira
 - HistoricoEventos
@@ -28,26 +28,22 @@
 - CC Gardens: plano de implementação
 - CC Gardens: design
 - gerar_flores.py
+- EfeitoMulch
 - .avancar
-- TelaJardim
+- CcgardensMod.kt
 - .nivel
 - Niveis
 - gerar_plantacoes.py
 - leaf
 - CC Gardens: checklist de modelos e assets
 - .atende
-- .calcular
+- Planta
 - AjudaTest
 - HologramaTest
-- CcgardensMod
 - EventosJardim
-- .ler
-- Relogio
 - EventosForcados
 - ImpulsoChance
 - .ler
-- CoresDasFloresTest
-- .harvest
 - .carregar
 - ccgardens: roteiro de teste manual
 - EntregaSementes
@@ -63,9 +59,8 @@
 - FeiraMultiRealmTest
 - Tabela de preços (valores de partida)
 - make_giant
-- ServerLevel
+- .harvest
 - ComandoJardinagem.kt
-- PolinizacaoErro
 - CC Gardens: guia rápido para quem vai testar
 - Cores das flores
 - Rega
@@ -88,21 +83,21 @@
   docs/superpowers/plans/2026-12-20-gardens-plano.md → src/main/kotlin/ccgardens/nucleo/Avanco.kt
 - `Parte 3: nível, XP, limite e estrelas` --references--> `IndicePlantas`  [INFERRED]
   docs/superpowers/plans/2026-12-20-gardens-plano.md → src/main/kotlin/ccgardens/nucleo/IndicePlantas.kt
-- `Parte 1: núcleo com 1 plantação` --references--> `Avanco`  [INFERRED]
-  docs/superpowers/plans/2026-12-20-gardens-plano.md → src/main/kotlin/ccgardens/nucleo/Avanco.kt
 - `Parte 1: núcleo com 1 plantação` --references--> `IndicePlantas`  [INFERRED]
   docs/superpowers/plans/2026-12-20-gardens-plano.md → src/main/kotlin/ccgardens/nucleo/IndicePlantas.kt
 - `Parte 5: mutações por tempo, eventos, Gigantesco, Dourado, mulches` --references--> `Mulches`  [INFERRED]
   docs/superpowers/plans/2026-12-20-gardens-plano.md → src/main/kotlin/ccgardens/nucleo/Mulch.kt
+- `Parte 1: núcleo com 1 plantação` --references--> `Planta`  [INFERRED]
+  docs/superpowers/plans/2026-12-20-gardens-plano.md → src/main/kotlin/ccgardens/nucleo/Planta.kt
 
 ## Import Cycles
 - None detected.
 
-## Communities (59 total, 22 thin omitted)
+## Communities (52 total, 15 thin omitted)
 
-### Community 1 - "Planta"
-Cohesion: 0.15
-Nodes (9): erro(), num(), ResultadoFlores, ConfigFlores, Cruzamento, DefFlor, Polinizacao, Planta (+1 more)
+### Community 1 - "PolinizacaoTest"
+Cohesion: 0.16
+Nodes (10): erro(), num(), ResultadoFlores, ConfigFlores, Cruzamento, PolinizacaoErro, JA_POLINIZADA, MESMA_FLOR (+2 more)
 
 ### Community 2 - "assertequals"
 Cohesion: 0.06
@@ -117,15 +112,15 @@ Cohesion: 0.08
 Nodes (32): ConfigEventos, DefEvento, num(), objeto(), ResultadoEventos, ResultadoMutacoes, TipoEvento, CHUVA (+24 more)
 
 ### Community 5 - "IndicePlantas"
-Cohesion: 0.08
-Nodes (12): Revisao de codigo (10.6, 2026-12-20), IndicePlantas, PosicaoPlanta, PerfisJardim, FeiraSalva, HistoricoSalvo, IndexSalvo, IndiceSalvo (+4 more)
+Cohesion: 0.11
+Nodes (10): Revisao de codigo (10.6, 2026-12-20), IndicePlantas, PosicaoPlanta, FeiraSalva, HistoricoSalvo, IndexSalvo, IndiceSalvo, PerfisSalvo (+2 more)
 
 ### Community 6 - "IndicesJardim"
 Cohesion: 0.07
 Nodes (18): ConfigIndex, ResultadoIndex, ResultadoResgate, ServicoIndice, Index, Estado, BLOQUEADO, DISPONIVEL (+10 more)
 
 ### Community 7 - "RedeJogador"
-Cohesion: 0.06
+Cohesion: 0.05
 Nodes (18): FeiraRede, RedeFeira, RepositorioFeira, RepositorioFeiraMySql, RepositorioFeiraNulo, BancoRede, BancoRedeCore, GardensSchema (+10 more)
 
 ### Community 8 - "VendaTest"
@@ -133,8 +128,8 @@ Cohesion: 0.07
 Nodes (32): ColheitaInventario, DiarioVenda, DiarioVendaArquivo, recusa(), ChaveColheita, EstadoVenda, DEVOLVENDO, DEVOLVIDA (+24 more)
 
 ### Community 9 - "CC Gardens: plano de implementação"
-Cohesion: 0.10
-Nodes (20): CC Gardens: plano de implementação, Como cada tipo de teste é feito, Foco de revisão, Mapa de arquivos (resumo; cada parte detalha os seus), O que o dono precisa decidir ou fornecer, por parte, Parte 0: rename `ccmenu` para `ccclient`, Parte 10: estado (2026-12-20), Parte 10: polimento (+12 more)
+Cohesion: 0.08
+Nodes (25): CC Gardens: plano de implementação, Como cada tipo de teste é feito, Foco de revisão, Mapa de arquivos (resumo; cada parte detalha os seus), O que o dono precisa decidir ou fornecer, por parte, Parte 0: rename `ccmenu` para `ccclient`, Parte 10: estado (2026-12-20), Parte 10: polimento (+17 more)
 
 ### Community 10 - "CC Gardens: design"
 Cohesion: 0.07
@@ -144,17 +139,25 @@ Nodes (28): 10. Rename `ccmenu` para `ccclient` (parte 0), 11. O que o dono prec
 Cohesion: 0.13
 Nodes (11): escrever(), main(), marca_polen(), modelo_cruz(), modelo_gigante(), modelo_marca(), pintar(), gota() (+3 more)
 
+### Community 12 - "EfeitoMulch"
+Cohesion: 0.15
+Nodes (8): Parte 5: mutações por tempo, eventos, Gigantesco, Dourado, mulches, ConfigMulches, LeitorMulches, ResultadoMulches, EfeitoMulch, Mulches, LeitorMulchesTest, MulchTest
+
 ### Community 13 - ".avancar"
 Cohesion: 0.22
-Nodes (4): Avanco, RegrasCrescimento, AvancoTest, CargaTest
+Nodes (5): Parte 1: núcleo com 1 plantação, Avanco, RegrasCrescimento, AvancoTest, CargaTest
+
+### Community 14 - "CcgardensMod.kt"
+Cohesion: 0.05
+Nodes (4): CcgardensMod, Relogio, TelaJardim, RelogioTest
 
 ### Community 15 - ".nivel"
 Cohesion: 0.18
 Nodes (6): Hidratacao, NivelAgua, BAIXA, OK, SECA, HidratacaoTest
 
 ### Community 16 - "Niveis"
-Cohesion: 0.09
-Nodes (11): LeitorNiveis, ResultadoNiveis, Buffs, ChancesEstrela, DefNivel, Estrelas, Niveis, Situacao (+3 more)
+Cohesion: 0.07
+Nodes (13): LeitorNiveis, ResultadoNiveis, Buffs, ChancesEstrela, DefNivel, Estrelas, Niveis, PerfisJardim (+5 more)
 
 ### Community 17 - "gerar_plantacoes.py"
 Cohesion: 0.13
@@ -172,17 +175,13 @@ Nodes (17): 1.1 Sementes e colheitas dos crops, 1.2 Sementes e colheitas das flo
 Cohesion: 0.24
 Nodes (7): PadraoProx, COROA, GRUPO, INTERCALADO, Vizinhanca, Vizinho, VizinhancaTest
 
-### Community 21 - ".calcular"
-Cohesion: 0.25
-Nodes (5): Parte 4: estado (2026-12-20), Parte 4: os 10 crops, preços e venda, tela Perfil, Preco, RegrasPreco, PrecoTest
+### Community 21 - "Planta"
+Cohesion: 0.36
+Nodes (3): DefFlor, Polinizacao, Planta
 
 ### Community 22 - "AjudaTest"
 Cohesion: 0.29
 Nodes (4): Ajuda, EstadoAjuda, RegrasAjuda, AjudaTest
-
-### Community 26 - ".ler"
-Cohesion: 0.17
-Nodes (7): Exemplos, LeitorCrop, PadraoCrop, ResultadoCrop, Especie, Especies, LeitorCropTest
 
 ### Community 28 - "EventosForcados"
 Cohesion: 0.17
@@ -194,7 +193,7 @@ Nodes (12): Geral, LeitorGeral, ResultadoGeral, AreaRega, DOIS, TRES_LINHA, TRES
 
 ### Community 33 - ".carregar"
 Cohesion: 0.06
-Nodes (13): Parte 5: mutações por tempo, eventos, Gigantesco, Dourado, mulches, CarregadorCrops, CropsCarregados, ConfigViva, ConfigMulches, LeitorMulches, ResultadoMulches, EfeitoMulch (+5 more)
+Nodes (13): CarregadorCrops, CropsCarregados, ConfigViva, Exemplos, LeitorCrop, PadraoCrop, ResultadoCrop, Especie (+5 more)
 
 ### Community 34 - "ccgardens: roteiro de teste manual"
 Cohesion: 0.22
@@ -228,10 +227,6 @@ Nodes (3): FeiraMultiRealmTest, Economia, Inv
 Cohesion: 0.50
 Nodes (3): Cores das flores, Rendimento por hora de espera (valores de partida), Tabela de preços (valores de partida)
 
-### Community 53 - "PolinizacaoErro"
-Cohesion: 0.50
-Nodes (4): PolinizacaoErro, JA_POLINIZADA, MESMA_FLOR, NAO_CRUZA
-
 ### Community 56 - "CC Gardens: guia rápido para quem vai testar"
 Cohesion: 0.25
 Nodes (7): CC Gardens: guia rápido para quem vai testar, Comandos (precisam de cheats / permissão 2), Mods (todos na pasta `mods` do cliente; num servidor, os mesmos vão no servidor), O que testar (marque o que funcionou e anote o que não), Plantar, regar, colher, Preparar o mundo, Se algo quebrar
@@ -251,22 +246,22 @@ Nodes (3): frond(), lf_carrot(), lf_parsnip()
 ## Knowledge Gaps
 - **55 isolated node(s):** `CHUVA`, `LUA_CHEIA`, `ONDA_DE_CALOR`, `VENTANIA`, `VENTO_PRIMAVERA` (+50 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 272 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **22 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `GatewayGardens` connect `GatewayGardens` to `.harvest`, `Planta`, `GatewayGardens.kt`, `IndicePlantas`, `RedeJogador`, `CcgardensMod.kt`, `TelaJardim`, `Niveis`, `ServerLevel`, `ComandoJardinagem.kt`, `CcgardensMod`, `Rega`, `Relogio`, `EventosForcados`, `ImpulsoChance`?**
-  _High betweenness centrality (0.152) - this node is a cross-community bridge._
+- **Why does `GatewayGardens` connect `GatewayGardens` to `GatewayGardens.kt`, `IndicePlantas`, `RedeJogador`, `.avancar`, `CcgardensMod.kt`, `Niveis`, `.harvest`, `ComandoJardinagem.kt`, `Planta`, `Rega`, `EventosForcados`, `ImpulsoChance`?**
+  _High betweenness centrality (0.160) - this node is a cross-community bridge._
 - **Are the 8 inferred relationships involving `Planta` (e.g. with `Parte 1: núcleo com 1 plantação` and `.planta()`) actually correct?**
   _`Planta` has 8 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `CHUVA`, `LUA_CHEIA`, `ONDA_DE_CALOR` to the rest of the system?**
   _55 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `GatewayGardens` be split into smaller, more focused modules?**
+  _Cohesion score 0.12903225806451613 - nodes in this community are weakly interconnected._
+- **Why does `CcgardensMod` connect `CcgardensMod.kt` to `GatewayGardens`, `.carregar`, `ServicoFeira`, `HistoricoEventos`, `IndicePlantas`, `IndicesJardim`, `RedeJogador`, `EfeitoMulch`, `Niveis`, `.harvest`, `ComandoJardinagem.kt`, `.ler`?**
+  _High betweenness centrality (0.073) - this node is a cross-community bridge._
 - **Should `assertequals` be split into smaller, more focused modules?**
-  _Cohesion score 0.060240963855421686 - nodes in this community are weakly interconnected._
-- **Why does `CcgardensMod` connect `CcgardensMod` to `GatewayGardens`, `.carregar`, `ServicoFeira`, `HistoricoEventos`, `IndicePlantas`, `IndicesJardim`, `CcgardensMod.kt`, `TelaJardim`, `Niveis`, `ServerLevel`, `ComandoJardinagem.kt`, `Relogio`, `.ler`?**
-  _High betweenness centrality (0.072) - this node is a cross-community bridge._
-- **Should `ServicoFeira` be split into smaller, more focused modules?**
-  _Cohesion score 0.06106442577030812 - nodes in this community are weakly interconnected._
-- **Why does `ConfigFeira` connect `ServicoFeira` to `CcgardensMod`, `.carregar`, `FeiraMultiRealmTest`?**
+  _Cohesion score 0.06142728093947606 - nodes in this community are weakly interconnected._
+- **Why does `ConfigFeira` connect `ServicoFeira` to `.carregar`, `FeiraMultiRealmTest`, `CcgardensMod.kt`?**
   _High betweenness centrality (0.059) - this node is a cross-community bridge._
