@@ -66,7 +66,7 @@ class CcgardensMod {
     init {
         NeoForge.EVENT_BUS.addListener<ServerStartingEvent> { iniciar(it.server) }
         NeoForge.EVENT_BUS.addListener<ServerStoppingEvent> { batida() }
-        NeoForge.EVENT_BUS.addListener<ServerStoppedEvent> { relogio = null; relogioSalvo = null; gateway = null; tela = null; venda = null; feiraServico = null; servidor = null; indiceServico = null; GardensGateway.current = object : GardensGateway {}; GardenScreenGateway.current = object : GardenScreenGateway {} }
+        NeoForge.EVENT_BUS.addListener<ServerStoppedEvent> { ccgardens.api.EventosJardim.fonte = { emptySet() }; relogio = null; relogioSalvo = null; gateway = null; tela = null; venda = null; feiraServico = null; servidor = null; indiceServico = null; GardensGateway.current = object : GardensGateway {}; GardenScreenGateway.current = object : GardenScreenGateway {} }
         NeoForge.EVENT_BUS.addListener<ServerTickEvent.Post> { if (it.server.tickCount % 1200 == 0) batida(); if (it.server.tickCount % 20 == 0) gateway?.varrer(it.server); if (it.server.tickCount % 100 == 0) { redeJogador?.reenviar(); feiraServico?.atualizar() } }
         NeoForge.EVENT_BUS.addListener<RegisterCommandsEvent> { ComandoJardinagem({ gateway }, { p -> tela?.abrir(p) != null }, { configViva.validar() }, { configViva.recarregar() }).registrar(it.dispatcher) }
         NeoForge.EVENT_BUS.addListener<BlockEvent.BreakEvent> { quebrar(it) }
@@ -124,6 +124,7 @@ class CcgardensMod {
         val g = GatewayGardens({ crops }, { geral }, { niveis }, perfis, r, indice, { mutConfig }, historico, { mulchConfig }, indices, { indexConfig }, { floresConfig }, rede = rede)
         gateway = g
         GardensGateway.current = g
+        ccgardens.api.EventosJardim.fonte = { g.eventosAgora() }
 
         servidor = server
         val eco = Ccecon.api()

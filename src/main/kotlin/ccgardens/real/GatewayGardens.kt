@@ -358,6 +358,9 @@ class GatewayGardens(
     private var sorteio = SorteioEventos(mut().eventos.checagemMs)
 
     private var ativosAntes: Set<String> = emptySet()
+
+    /** Os eventos da ultima varredura, para a API publica. */
+    fun eventosAgora(): Set<String> = ativosAntes
     private var servidorAtual: net.minecraft.server.MinecraftServer? = null
     private var ciclosHud = 0
 

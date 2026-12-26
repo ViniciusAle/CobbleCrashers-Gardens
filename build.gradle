@@ -3,6 +3,7 @@ plugins {
     id 'org.jetbrains.kotlin.jvm' version '2.3.0'
     id 'net.neoforged.moddev' version '2.0.148'
     id 'idea'
+    id 'maven-publish'
 }
 
 version = mod_version
@@ -115,3 +116,14 @@ neoForge.ideSyncTask generateModMetadata
 // Deixa o console do runServer ler comandos do teclado/pipe.
 tasks.matching { it.name == 'runServer' }.configureEach { standardInput = System.in }
 neoForge.runs.configureEach { systemProperty 'ccgardens.dev', 'true' }
+
+// Publica o jar para os outros mods (ccfishing) compilarem contra ccgardens.api. Sem dependencias no pom.
+publishing {
+    publications {
+        create('gardens', MavenPublication) {
+            artifact tasks.named('jar')
+            groupId = mod_group_id
+            artifactId = 'ccgardens'
+        }
+    }
+}
