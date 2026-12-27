@@ -31,7 +31,7 @@ Primeira vez: o mod cria a pasta `config/jardinagem/` com os JSON de exemplo. Se
 /eco dar SeuNome coins 5000
 /saldo
 ```
-4. Terra arada: use a enxada na terra. Água: um balde de água ou lago por perto.
+4. Terra arada: use a enxada na terra (para plantar não precisa dela na mão). Água: um balde de água ou lago por perto.
 
 ## Plantar, regar, colher
 1. Enxada em **uma mão**, semente na **outra**, clique com o botão direito no topo da terra arada.
@@ -61,7 +61,7 @@ Ids úteis: sementes `ccclient:<planta>_seeds`, colheitas `ccclient:<planta>_har
 
 ## O que testar (marque o que funcionou e anote o que não)
 
-1. **Plantar e crescer:** semente + enxada, regar, esperar. Dica: em `config/jardinagem/crops/wheat.json` ponha `"growth_time_seconds": 60` e use `/jardinagem recarregar`.
+1. **Plantar e crescer:** semente na terra arada, regar, esperar. Dica: em `config/jardinagem/crops/wheat.json` ponha `"growth_time_seconds": 60` e use `/jardinagem recarregar`.
 2. **Limite de plantas:** plante até recusar; `/jardinagem xp dar <você> 500` e veja o limite subir.
 3. **Venda:** `/jardinagem` > Vender. O saldo sobe e o preço mostrado é o pago.
 4. **Mutações:** `/jardinagem mutacoes chance 20` e colha várias; procure Dourado e Gigantesco (o gigante é maior que o normal). Os nomes aparecem na venda.

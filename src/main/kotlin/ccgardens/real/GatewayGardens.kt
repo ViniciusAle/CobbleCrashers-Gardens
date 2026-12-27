@@ -104,8 +104,6 @@ class GatewayGardens(
         if (player is FakePlayer) return InteractionResult.FAIL
         val cfg = crops()[crop] ?: return negar(player, "Esta planta está desativada na configuração.")
         if (face != Direction.UP) return InteractionResult.PASS
-        val outra = if (hand == InteractionHand.MAIN_HAND) InteractionHand.OFF_HAND else InteractionHand.MAIN_HAND
-        if (player.getItemInHand(outra).item !is HoeItem) return negar(player, "Segure uma enxada na outra mão para plantar.")
         if (!level.getBlockState(clicked).`is`(Blocks.FARMLAND)) return negar(player, "Só dá para plantar em terra arada.")
         val onde = clicked.above()
         if (!level.getBlockState(onde).isAir) return negar(player, "O espaço da planta precisa estar livre.")

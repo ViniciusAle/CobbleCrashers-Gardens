@@ -3,7 +3,7 @@
 Pré-requisitos: ccclient e ccgardens na mesma versão (cliente e servidor), ccecon e uma enxada. Apague os JSON de `config/jardinagem/` para testar os valores de exemplo. Admin: use `/jardinagem validar` primeiro.
 
 ## 1. Núcleo e rega (partes 1 a 3)
-1. Com a enxada na outra mão, use a semente em terra arada: a planta nasce e aparece a gota de água.
+1. Sem enxada na mão, use a semente em terra arada: a planta nasce e aparece a gota de água.
 2. Regue com a lata: a gota some e a planta cresce. Planta madura: clique com a enxada, recebe a colheita e XP.
 3. Plante até o limite do nível: o jogo recusa a próxima. Suba de nível e o limite aumenta.
 4. Desligue o servidor no meio do crescimento e religue: o tempo desligado não conta.
