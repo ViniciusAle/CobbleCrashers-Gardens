@@ -34,7 +34,7 @@ class LeitorFeiraTest {
             "red_flower" to 25, "yellow_flower" to 25, "blue_flower" to 25), precos)
     }
 
-    @Test fun vegetalForaDaProfissaoNaoDaPrejuizo() {
+    @Test fun sementeDeVegetalCustaNoMaximoUmQuartoDaVenda() {
         val pool = com.google.gson.JsonParser.parseString(Exemplos.FEIRA_JSON).asJsonObject.getAsJsonObject("pool")
         for (p in Exemplos.PADROES.filter { pool.has(it.id) && !it.id.endsWith("_flower") }) {
             val semente = pool.getAsJsonObject(p.id).get("price").asLong
