@@ -93,10 +93,10 @@ class LeitorCropTest {
 
     @Test fun precosDasFloresEVegetais() {
         val p = Exemplos.PADROES.associate { it.id to it.precoBase }
-        assertEquals(4L, p["red_flower"]); assertEquals(4L, p["hibiscus_pink"])
-        assertEquals(8L, p["purple_flower"]); assertEquals(8L, p["anthurium_red"])
-        assertEquals(20L, p["rainbow_flower"]); assertEquals(20L, p["dahlia_night"])
-        assertEquals(listOf(10L, 15L, 22L, 30L, 40L, 55L, 75L, 110L, 170L, 250L),
+        assertEquals(18L, p["red_flower"]); assertEquals(18L, p["hibiscus_pink"])
+        assertEquals(28L, p["purple_flower"]); assertEquals(28L, p["anthurium_red"])
+        assertEquals(55L, p["rainbow_flower"]); assertEquals(55L, p["dahlia_night"])
+        assertEquals(listOf(25L, 38L, 55L, 75L, 100L, 138L, 188L, 275L, 425L, 625L),
             listOf("wheat", "rye", "carrot", "parsnip", "radish", "beetroot", "potato", "strawberry", "blueberry", "cranberry").map { p[it] })
     }
 }

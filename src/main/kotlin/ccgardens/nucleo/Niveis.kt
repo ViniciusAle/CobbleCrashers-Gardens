@@ -30,7 +30,7 @@ data class Niveis(val tabela: List<DefNivel>, val estrelas: ChancesEstrela) {
     companion object {
         /** 20 niveis, XP para o proximo `100 x n^1,5`, limite de `5 x n` plantas (nivel 1 = 5, nivel 2 = 10, como no GDD). */
         fun padrao(): Niveis = Niveis(
-            (1..20).map { DefNivel(it, if (it == 20) null else Math.round(100.0 * it.toDouble().pow(1.5)), 5 * it) },
+            (1..20).map { DefNivel(it, if (it == 20) null else Math.round(100.0 * it.toDouble().pow(1.5)), if (it == 20) 100 else 58 + 2 * it) },
             ChancesEstrela(base2 = 0.10, base3 = 0.02, porNivel2 = 0.01, porNivel3 = 0.005),
         )
     }

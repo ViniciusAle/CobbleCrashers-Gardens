@@ -18,10 +18,12 @@ class NiveisTest {
     }
 
     @Test fun limiteDePlantasDoGdd() {
-        assertEquals(5, n.limite(1))
-        assertEquals(10, n.limite(2))
+        assertEquals(60, n.limite(1))
+        assertEquals(62, n.limite(2))
+        assertEquals(96, n.limite(19))
+        assertEquals(100, n.limite(20))
         assertEquals(n.tabela.last().limitePlantas, n.limite(99), "acima do ultimo nivel vale o ultimo")
-        assertEquals(5, n.limite(0), "nivel invalido vale o primeiro")
+        assertEquals(60, n.limite(0), "nivel invalido vale o primeiro")
     }
 
     @Test fun semXpEhNivelUm() {

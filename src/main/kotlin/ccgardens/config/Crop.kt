@@ -27,24 +27,24 @@ data class PadraoCrop(val id: String, val nome: String, val crescimentoS: Int, v
 
 object Exemplos {
     private val SEM_CORES = listOf(
-        PadraoCrop("wheat", "Trigo", 600, 10, 10, true),
-        PadraoCrop("rye", "Centeio", 900, 15, 12, true),
-        PadraoCrop("carrot", "Cenoura", 1200, 22, 15, false),
-        PadraoCrop("parsnip", "Chirívia", 1500, 30, 18, false),
-        PadraoCrop("radish", "Rabanete", 1800, 40, 22, false),
-        PadraoCrop("beetroot", "Beterraba", 2400, 55, 28, false),
-        PadraoCrop("potato", "Batata", 3000, 75, 35, false),
-        PadraoCrop("strawberry", "Morango", 3600, 110, 45, false),
-        PadraoCrop("blueberry", "Mirtilo", 5400, 170, 60, false),
-        PadraoCrop("cranberry", "Oxicoco", 7200, 250, 80, false),
+        PadraoCrop("wheat", "Trigo", 600, 25, 10, true),
+        PadraoCrop("rye", "Centeio", 900, 38, 12, true),
+        PadraoCrop("carrot", "Cenoura", 1200, 55, 15, false),
+        PadraoCrop("parsnip", "Chirívia", 1500, 75, 18, false),
+        PadraoCrop("radish", "Rabanete", 1800, 100, 22, false),
+        PadraoCrop("beetroot", "Beterraba", 2400, 138, 28, false),
+        PadraoCrop("potato", "Batata", 3000, 188, 35, false),
+        PadraoCrop("strawberry", "Morango", 3600, 275, 45, false),
+        PadraoCrop("blueberry", "Mirtilo", 5400, 425, 60, false),
+        PadraoCrop("cranberry", "Oxicoco", 7200, 625, 80, false),
         // flores: base (vermelha, amarela, azul), geracao 1 (misturas) e a cor final
-        PadraoCrop("red_flower", "Ibisco vermelho", 600, 4, 12, false),
-        PadraoCrop("yellow_flower", "Narciso amarelo", 600, 4, 12, false),
-        PadraoCrop("blue_flower", "Hortênsia azul", 600, 4, 12, false),
-        PadraoCrop("orange_flower", "Pensamento laranja", 900, 8, 25, false),
-        PadraoCrop("green_flower", "Antúrio verde", 900, 8, 25, false),
-        PadraoCrop("purple_flower", "Íris roxa", 900, 8, 25, false),
-        PadraoCrop("rainbow_flower", "Dália arco-íris", 1800, 20, 60, false),
+        PadraoCrop("red_flower", "Ibisco vermelho", 600, 18, 12, false),
+        PadraoCrop("yellow_flower", "Narciso amarelo", 600, 18, 12, false),
+        PadraoCrop("blue_flower", "Hortênsia azul", 600, 18, 12, false),
+        PadraoCrop("orange_flower", "Pensamento laranja", 900, 28, 25, false),
+        PadraoCrop("green_flower", "Antúrio verde", 900, 28, 25, false),
+        PadraoCrop("purple_flower", "Íris roxa", 900, 28, 25, false),
+        PadraoCrop("rainbow_flower", "Dália arco-íris", 1800, 55, 60, false),
     )
 
     /** Os de partida: os 10 cultivos, as 7 flores originais e as 49 cores, cada uma com os valores da original da especie. */

@@ -11,10 +11,10 @@ val Exemplos.FEIRA_JSON: String get() {
     // crop -> peso, preco da semente, estoque minimo e maximo, cota por jogador
     class L(val c: String, val w: Int, val p: Int, val a: Int, val b: Int, val q: Int)
     val linhas = listOf(
-        L("wheat", 40, 5, 10, 30, 8), L("rye", 32, 8, 8, 24, 8), L("carrot", 26, 12, 8, 20, 6),
-        L("parsnip", 20, 18, 6, 16, 6), L("radish", 16, 22, 5, 12, 5), L("beetroot", 12, 30, 4, 10, 4),
-        L("potato", 9, 40, 3, 8, 3), L("strawberry", 6, 60, 2, 5, 2), L("blueberry", 4, 95, 2, 4, 2), L("cranberry", 2, 140, 1, 3, 1),
-        L("red_flower", 14, 10, 4, 10, 4), L("yellow_flower", 14, 10, 4, 10, 4), L("blue_flower", 14, 10, 4, 10, 4),
+        L("wheat", 40, 13, 10, 30, 8), L("rye", 32, 20, 8, 24, 8), L("carrot", 26, 30, 8, 20, 6),
+        L("parsnip", 20, 45, 6, 16, 6), L("radish", 16, 55, 5, 12, 5), L("beetroot", 12, 75, 4, 10, 4),
+        L("potato", 9, 100, 3, 8, 3), L("strawberry", 6, 150, 2, 5, 2), L("blueberry", 4, 238, 2, 4, 2), L("cranberry", 2, 350, 1, 3, 1),
+        L("red_flower", 14, 25, 20, 30, 20), L("yellow_flower", 14, 25, 20, 30, 20), L("blue_flower", 14, 25, 20, 30, 20),
     ).joinToString(",\n") { l -> "    \"${l.c}\": { \"weight\": ${l.w}, \"price\": ${l.p}, \"min_stock\": ${l.a}, \"max_stock\": ${l.b}, \"player_quota\": ${l.q} }" }
     return "{\n  \"interval_minutes\": 10,\n  \"slots\": 5,\n  \"pool\": {\n$linhas\n  }\n}\n"
 }
